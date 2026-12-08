@@ -167,6 +167,9 @@ h1, h2, h3 { margin: 0; font-weight: inherit; font-size: inherit; }
    1px edge and white rounded corners, which otherwise peek out as a hairline on dark backgrounds. */
 .card__layer > img { inset: -1px; width: calc(100% + 2px); max-width: none; height: calc(100% + 2px); }
 .card__layer--composed > img { inset: auto; height: auto; }
+/* Thumbnails are drawn 4% larger again: a card exported from Figma with its rounded corners has
+   them baked in as white, and at card size they reach further in than the 1px above covers. */
+.card__thumb:not(.card__layer--composed) > img { transform: scale(1.04); }
 
 .card__hover {
   display: block;
