@@ -1731,7 +1731,6 @@
    ],
    {
     "mobileScroll": true,
-    "cols": 2,
     "items": [
      {
       "type": "image",
@@ -1744,21 +1743,23 @@
       "src": "assets/img/projects/fun-and-fit-plum-pleasure/12.jpg",
       "w": 753,
       "h": 864
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/fun-and-fit-plum-pleasure/13.jpg",
-      "w": 753,
-      "h": 864
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/fun-and-fit-plum-pleasure/14.jpg",
-      "w": 753,
-      "h": 864
      }
     ]
-   }
+   },
+   [
+    {
+     "type": "image",
+     "src": "assets/img/projects/fun-and-fit-plum-pleasure/13.jpg",
+     "w": 753,
+     "h": 864
+    },
+    {
+     "type": "image",
+     "src": "assets/img/projects/fun-and-fit-plum-pleasure/14.jpg",
+     "w": 753,
+     "h": 864
+    }
+   ]
   ]
  }
 ]
