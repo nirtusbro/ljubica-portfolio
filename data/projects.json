@@ -1,5 +1,95 @@
 [
  {
+  "slug": "miro-brand-photography",
+  "title": "Miro Brand Photography",
+  "tags": "AI Art Direction, Prompt Development",
+  "year": "2026",
+  "thumb": "assets/img/card-miro-brand-photography-o1bdo.jpg",
+  "hover": {
+   "src": "assets/img/hover/hover-miro-brand-photography-6imu7.png"
+  },
+  "hero": {
+   "type": "image",
+   "w": 1516,
+   "h": 954,
+   "src": "assets/img/projects/miro-brand-photography/wozere-desigual-05-1a8ef86fb8-png-l1sjd.jpg"
+  },
+  "about": [
+   "As part of Miro’s refreshed photography direction, I created AI-generated imagery focused on authentic moments of teamwork and collaboration, moving away from staged corporate photography.\nMy role involved AI art direction and prompt development in Runway, exploring wide-angle perspectives, natural environments, and candid interactions. I also experimented with integrating Miro’s signature grid into architectural and interior elements, creating an immersive visual language that feels distinctly Miro.",
+   "My role: AI Art Direction, Prompt Development, AI Image Generation Year: 2026",
+   "* This project was developed in collaboration with another designer."
+  ],
+  "credits": [],
+  "gallery": [
+   {
+    "type": "image",
+    "src": "assets/img/projects/miro-brand-photography/wozere-desigual-00-e7ddd62950-png-57mxl.jpg",
+    "w": 1516,
+    "h": 813
+   },
+   {
+    "type": "video",
+    "w": 1516,
+    "h": 854,
+    "src": "assets/video/miro-brand-photography/video-1-d5jwr.mp4",
+    "poster": "assets/video/miro-brand-photography/video-1-d5jwr.jpg"
+   },
+   {
+    "type": "image",
+    "src": "assets/img/projects/miro-brand-photography/ss-3u1wb.jpg",
+    "w": 1516,
+    "h": 914
+   },
+   [
+    {
+     "type": "video",
+     "w": 753,
+     "h": 856,
+     "src": "assets/video/miro-brand-photography/video-2-w8fkj.mp4",
+     "poster": "assets/video/miro-brand-photography/video-2-w8fkj.jpg"
+    },
+    {
+     "type": "image",
+     "src": "assets/img/projects/miro-brand-photography/wozere-desigual-08-47fc427ed3-gif-1-8lup9.jpg",
+     "w": 753,
+     "h": 856
+    }
+   ],
+   {
+    "type": "image",
+    "src": "assets/img/projects/miro-brand-photography/wozere-desigual-00-e7ddd62950-png-2-5l507.jpg",
+    "w": 1516,
+    "h": 914
+   },
+   [
+    {
+     "type": "image",
+     "src": "assets/img/projects/miro-brand-photography/wozere-desigual-06-088be6d601-png-o46f6.jpg",
+     "w": 753,
+     "h": 865
+    },
+    {
+     "type": "image",
+     "src": "assets/img/projects/miro-brand-photography/wozere-desigual-08-47fc427ed3-gif-i343b.jpg",
+     "w": 753,
+     "h": 865
+    }
+   ],
+   {
+    "type": "image",
+    "src": "assets/img/projects/miro-brand-photography/wozere-desigual-00-e7ddd62950-png-3-he6zw.jpg",
+    "w": 1516,
+    "h": 914
+   },
+   {
+    "type": "image",
+    "src": "assets/img/projects/miro-brand-photography/wozere-desigual-00-e7ddd62950-png-4-3rw8q.jpg",
+    "w": 1516,
+    "h": 914
+   }
+  ]
+ },
+ {
   "slug": "miro-personalised-stickers",
   "title": "Miro Personalised Stickers",
   "tags": "AI-Assisted Illustration, Event Design",
