@@ -1,0 +1,53 @@
+# Builds the site from data/*.json and publishes it to GitHub Pages.
+# Runs on every push to main, including the commits made by the admin page (admin/).
+# If build.js finds a problem in the data, the job fails and the live site stays as it was.
+#
+# Needs: Settings → Pages → Build and deployment → Source = "GitHub Actions".
+name: Build and deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits for the running one instead of cancelling it.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # build.js has no dependencies; the Node.js preinstalled on the runner is enough.
+      - name: Build pages (validates data/*.json first)
+        run: node build.js
+
+      - name: Collect the files to publish
+        run: |
+          mkdir _site
+          cp -r index.html about work assets admin _site/
+          cp CNAME site.webmanifest favicon.ico ./*.png _site/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

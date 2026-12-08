@@ -18,6 +18,77 @@ const linkedinSvg = fs.readFileSync(path.join(ROOT, 'assets/svg/linkedin.svg'), 
 const esc = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// ---------- validate ----------
+// The data files can be edited from the admin page (admin/), so check them before writing anything:
+// a broken entry stops the build (and, on GitHub, the deploy) instead of breaking the live site.
+
+function validate() {
+  const errors = [];
+  const SAFE_PATH = /^assets\/[A-Za-z0-9._\-\/]+$/;
+  const isStr = (v) => typeof v === 'string';
+  const file = (where, src) => {
+    if (src === undefined || src === '') return;
+    if (!isStr(src) || !SAFE_PATH.test(src) || src.includes('..')) errors.push(`${where}: "${src}" is not a valid asset path`);
+    else if (!fs.existsSync(path.join(ROOT, src))) errors.push(`${where}: file not found: ${src}`);
+  };
+  const media = (where, it) => {
+    if (!it || typeof it !== 'object') { errors.push(`${where}: not an object`); return; }
+    if (it.type !== undefined && it.type !== 'image' && it.type !== 'video') errors.push(`${where}: type must be "image" or "video"`);
+    for (const k of ['w', 'h']) if (it[k] !== undefined && !(typeof it[k] === 'number' && it[k] > 0)) errors.push(`${where}: ${k} must be a positive number`);
+    file(where, it.src);
+    file(`${where} poster`, it.poster);
+  };
+  const composed = (where, c) => {
+    if (c === undefined) return;
+    if (!c || typeof c !== 'object') { errors.push(`${where}: not an object`); return; }
+    file(where, c.src);
+    for (const k of ['background', 'style']) if (c[k] !== undefined && !isStr(c[k])) errors.push(`${where}: ${k} must be text`);
+  };
+
+  if (!Array.isArray(projects)) errors.push('data/projects.json must be a list of projects');
+  const seen = new Set();
+  (Array.isArray(projects) ? projects : []).forEach((p, i) => {
+    const at = `project ${i + 1} (${(p && (p.slug || p.title)) || 'untitled'})`;
+    if (!p || typeof p !== 'object') { errors.push(`${at}: not an object`); return; }
+    if (!isStr(p.slug) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug)) errors.push(`${at}: slug must be lowercase letters, numbers and dashes`);
+    else if (seen.has(p.slug)) errors.push(`${at}: slug "${p.slug}" is used twice`);
+    else seen.add(p.slug);
+    if (!isStr(p.title) || !p.title.trim()) errors.push(`${at}: title is missing`);
+    if (!isStr(p.tags)) errors.push(`${at}: tags must be text`);
+    if (p.year !== undefined && !isStr(p.year)) errors.push(`${at}: year must be text`);
+    for (const k of ['about', 'credits']) {
+      if (p[k] !== undefined && !(Array.isArray(p[k]) && p[k].every(isStr))) errors.push(`${at}: ${k} must be a list of text lines`);
+    }
+    file(`${at} thumb`, p.thumb);
+    if (p.hover !== undefined) media(`${at} hover`, p.hover);
+    composed(`${at} thumbComposed`, p.thumbComposed);
+    composed(`${at} hoverComposed`, p.hoverComposed);
+    if (p.hero !== undefined) media(`${at} hero`, p.hero);
+    if (p.gallery !== undefined && !Array.isArray(p.gallery)) errors.push(`${at}: gallery must be a list`);
+    (Array.isArray(p.gallery) ? p.gallery : []).forEach((row, r) => {
+      const items = Array.isArray(row) ? row : (row && row.items ? row.items : [row]);
+      if (!Array.isArray(items) || !items.length) { errors.push(`${at} gallery row ${r + 1}: empty row`); return; }
+      if (row && !Array.isArray(row) && row.cols !== undefined && !(Number.isInteger(row.cols) && row.cols > 0)) errors.push(`${at} gallery row ${r + 1}: cols must be a whole number`);
+      items.forEach((it, k) => media(`${at} gallery row ${r + 1} item ${k + 1}`, it));
+    });
+  });
+
+  for (const k of ['name', 'title', 'description', 'email', 'linkedin']) if (!isStr(site[k])) errors.push(`data/site.json: ${k} must be text`);
+  if (isStr(site.linkedin) && !/^https:\/\//.test(site.linkedin)) errors.push('data/site.json: linkedin must start with https://');
+  if (!(Array.isArray(site.intro) && site.intro.every(isStr))) errors.push('data/site.json: intro must be a list of paragraphs');
+  if (!Array.isArray(site.nav)) errors.push('data/site.json: nav is missing');
+  (Array.isArray(site.experience) ? site.experience : []).forEach((j, i) => {
+    for (const k of ['company', 'role', 'period']) if (!j || !isStr(j[k])) errors.push(`data/site.json: experience ${i + 1}: ${k} must be text`);
+    if (j && j.url !== undefined && !(isStr(j.url) && /^https?:\/\//.test(j.url))) errors.push(`data/site.json: experience ${i + 1}: url must start with http:// or https://`);
+  });
+
+  if (errors.length) {
+    console.error(`Build stopped: ${errors.length} problem${errors.length > 1 ? 's' : ''} in the data files.\n` + errors.map((e) => '  - ' + e).join('\n'));
+    process.exit(1);
+  }
+}
+validate();
+
 // ---------- shared pieces ----------
 
 function header(rel, current) {
@@ -110,15 +181,15 @@ ${footer()}
 function layer(cls, spec, rel, alt) {
   // spec: {src} for a full-bleed image, or {background, src, style} for a composed card
   if (spec.style || spec.background) {
-    return `<span class="${cls} card__layer card__layer--composed" style="background:${spec.background}">` +
-      `<img src="${rel}${spec.src}" alt="${esc(alt)}" style="${spec.style}" loading="lazy"></span>`;
+    return `<span class="${cls} card__layer card__layer--composed" style="background:${esc(spec.background || 'none')}">` +
+      `<img src="${rel}${spec.src}" alt="${esc(alt)}" style="${esc(spec.style || '')}" loading="lazy"></span>`;
   }
   return `<span class="${cls} card__layer"><img src="${rel}${spec.src}" alt="${esc(alt)}" loading="lazy"></span>`;
 }
 
 function card(p, rel, { eager = false } = {}) {
   const thumb = p.thumbComposed || (p.thumb ? { src: p.thumb } : null);
-  const hover = p.hoverComposed || p.hover;
+  const hover = p.hoverComposed || (p.hover && p.hover.src ? p.hover : null);
   const media = [];
   if (thumb) media.push(layer('card__thumb', thumb, rel, p.title).replace('loading="lazy"', eager ? 'loading="eager"' : 'loading="lazy"'));
   if (hover) media.push(layer('card__hover', hover, rel, '').replace('card__hover card__layer', 'card__hover card__layer'));
@@ -278,7 +349,13 @@ ${others.map((o) => card(o, rel)).join('\n')}
 const writePage = (dir, html) => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), html); };
 writePage(ROOT, homePage());
 writePage(path.join(ROOT, 'about'), aboutPage());
+fs.mkdirSync(path.join(ROOT, 'work'), { recursive: true });
 projects.forEach((p, i) => writePage(path.join(ROOT, 'work', p.slug), projectPage(p, i)));
+// Remove the pages of projects that are no longer in data/projects.json (work/ is fully generated).
+const slugs = new Set(projects.map((p) => p.slug));
+for (const d of fs.readdirSync(path.join(ROOT, 'work'), { withFileTypes: true })) {
+  if (d.isDirectory() && !slugs.has(d.name)) fs.rmSync(path.join(ROOT, 'work', d.name), { recursive: true, force: true });
+}
 // Remove pages left over from the old flat layout (about.html, work/<slug>.html).
 for (const f of ['about.html', ...fs.readdirSync(path.join(ROOT, 'work')).filter((f) => f.endsWith('.html')).map((f) => path.join('work', f))]) {
   if (fs.existsSync(path.join(ROOT, f))) fs.unlinkSync(path.join(ROOT, f));

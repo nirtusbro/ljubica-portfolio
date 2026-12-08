@@ -19,16 +19,72 @@ android-chrome-*.png, site.webmanifest   favicon set (pink "Љ" circle)
 og-image.png          1200x630 preview shown when a link is shared (Telegram, Discord, X…)
 data/site.json        name, intro text, email, LinkedIn URL, site URL, nav, experience
 data/projects.json    the 13 projects (title, tags, thumbnail, hover art, page content)
-build.js              regenerates the HTML from the data files
+build.js              checks the data files and regenerates the HTML from them
+admin/                browser admin for projects and About details (see "Admin page")
+.github/workflows/deploy.yml   builds and publishes the site on every push to main
 ```
 
 ## Editing content
 
-1. Change text or add images in `data/site.json` / `data/projects.json`.
-2. Run `node build.js` (needs Node.js; nothing to install).
-3. Upload the whole folder to any static host (Netlify, Vercel, GitHub Pages, cPanel…).
+Two ways, and they can be mixed:
+
+- **In the browser:** the admin page at `/admin/` (see "Admin page" below). No tools needed.
+- **By hand:** change `data/site.json` / `data/projects.json`, run `node build.js` (needs Node.js;
+  nothing to install) to check the result locally, commit and push.
+
+Either way, every push to `main` runs `.github/workflows/deploy.yml`, which runs `node build.js` and
+publishes the result to GitHub Pages. `build.js` checks the data first (titles, addresses, that every
+referenced file exists); if something is wrong the workflow fails and the live site stays as it was.
 
 Do not edit the generated `.html` files by hand; the next build overwrites them.
+
+## Admin page (`/admin/`)
+
+`admin/` is a static page (plain HTML/CSS/JS, nothing loaded from elsewhere) for adding, editing,
+reordering and deleting projects, and for the About text, contact details, experience list, portrait
+and CV. It talks straight to GitHub's API from the browser:
+
+- **Publish = one commit.** New pictures and videos, the changed `data/*.json` and the removal of files
+  nothing refers to any more go into a single commit on `main`. Nothing is ever force-pushed, so any
+  publish can be undone with `git revert`.
+- **Files are prepared in the browser.** Images wider than 2000px are scaled down and saved as JPG,
+  sizes (`w`/`h`) are filled in, video posters are taken from the first frame. Videos are uploaded as
+  they are (MP4/H.264, up to 50 MB).
+- **Changes made elsewhere are respected.** If `main` moved since the page was opened, a change to a
+  data file that was not edited in the admin is taken over; a change to the same file stops the publish.
+
+### How access works
+
+There is no password or secret anywhere in this repository; the page is useless without an access key.
+
+- The **access key** is a GitHub fine-grained personal access token that can do one thing: read and
+  write the *contents* of this one repository. It cannot reach other repositories, change repository
+  settings, or edit the workflow (GitHub requires a separate "Workflows" permission for that).
+- In the browser the key is stored **encrypted** (AES-GCM, key derived from the editor's password with
+  PBKDF2-SHA256, 600k rounds) in `localStorage`. The password is typed on each visit and never stored;
+  the decrypted key lives only in the open tab.
+- The page's Content-Security-Policy allows scripts only from the site itself and network requests
+  only to the site and `api.github.com`, so the key cannot be sent anywhere else.
+- To cut access off, delete the token on GitHub (Settings → Developer settings → Personal access
+  tokens → Fine-grained tokens). It stops working immediately.
+
+### One-time setup
+
+1. Push this folder, then set **Settings → Pages → Build and deployment → Source** to
+   **GitHub Actions** (the custom domain setting stays as it is). Until this is switched, changes
+   published from the admin are saved to the repository but the live pages are not rebuilt.
+2. As the repository owner, create the token: GitHub → Settings → Developer settings → Personal access
+   tokens → Fine-grained tokens → Generate new token. *Repository access:* "Only select repositories" →
+   this repository. *Permissions:* Repository → **Contents: Read and write** (Metadata: Read-only is
+   added automatically). Nothing else. Pick an expiry (up to a year) and note the date: when it
+   expires the admin says the key was not accepted, and a new one has to be issued.
+3. Send the token to the editor over a private channel. They open `https://<site>/admin/`, paste it
+   under "Access key" and choose a password. That browser is now set up; other devices repeat this
+   step with the same token.
+
+The repository and branch the admin writes to are set at the top of `admin/admin.js` (`CFG`). For
+trying things without GitHub, `admin/?mock` on `localhost` sends the API calls to `/__gh` on the same
+server instead.
 
 ### About page
 
