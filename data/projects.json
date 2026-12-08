@@ -165,19 +165,6 @@
      "h": 863
     }
    ],
-   {
-    "type": "video",
-    "w": 1516,
-    "h": 911,
-    "src": "assets/video/velnea-hand-cream/velnea-videos-ejt3c.mp4",
-    "poster": "assets/video/velnea-hand-cream/velnea-videos-ejt3c.jpg"
-   },
-   {
-    "type": "image",
-    "src": "assets/img/projects/velnea-hand-cream/velnea-png-2-2wrj7.jpg",
-    "w": 1516,
-    "h": 914
-   },
    [
     {
      "type": "image",
@@ -192,6 +179,19 @@
      "h": 864
     }
    ],
+   {
+    "type": "video",
+    "w": 1516,
+    "h": 911,
+    "src": "assets/video/velnea-hand-cream/velnea-videos-ejt3c.mp4",
+    "poster": "assets/video/velnea-hand-cream/velnea-videos-ejt3c.jpg"
+   },
+   {
+    "type": "image",
+    "src": "assets/img/projects/velnea-hand-cream/velnea-png-2-2wrj7.jpg",
+    "w": 1516,
+    "h": 914
+   },
    [
     {
      "type": "image",
