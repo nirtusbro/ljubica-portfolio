@@ -108,9 +108,9 @@
   },
   "hero": {
    "type": "image",
-   "src": "assets/img/projects/velnea-hand-cream/hero.jpg",
    "w": 1516,
-   "h": 953
+   "h": 954,
+   "src": "assets/img/projects/velnea-hand-cream/velnea-png-m4lsf.jpg"
   },
   "about": [
    "A complete packaging redesign for Velnea's hand cream collection, introducing a fresh and playful visual identity across the product range. The new design combines vibrant colours with small, expressive illustrations inspired by each fragrance. Created with a younger audience in mind, the packaging brings a more contemporary and approachable personality to the brand while maintaining consistency across different variants and two product sizes.",
@@ -156,15 +156,28 @@
      "type": "image",
      "src": "assets/img/projects/velnea-hand-cream/06.jpg",
      "w": 753,
-     "h": 864
+     "h": 863
     },
     {
      "type": "image",
      "src": "assets/img/projects/velnea-hand-cream/07.jpg",
      "w": 753,
-     "h": 864
+     "h": 863
     }
    ],
+   {
+    "type": "video",
+    "w": 1516,
+    "h": 911,
+    "src": "assets/video/velnea-hand-cream/velnea-videos-ejt3c.mp4",
+    "poster": "assets/video/velnea-hand-cream/velnea-videos-ejt3c.jpg"
+   },
+   {
+    "type": "image",
+    "src": "assets/img/projects/velnea-hand-cream/velnea-png-2-2wrj7.jpg",
+    "w": 1516,
+    "h": 914
+   },
    [
     {
      "type": "image",
@@ -177,43 +190,6 @@
      "src": "assets/img/projects/velnea-hand-cream/09.jpg",
      "w": 753,
      "h": 864
-    }
-   ],
-   {
-    "mobileScroll": true,
-    "items": [
-     {
-      "type": "image",
-      "src": "assets/img/projects/velnea-hand-cream/10.jpg",
-      "w": 753,
-      "h": 864
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/velnea-hand-cream/11.jpg",
-      "w": 1516,
-      "h": 865
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/velnea-hand-cream/12.jpg",
-      "w": 1516,
-      "h": 865
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/velnea-hand-cream/13.jpg",
-      "w": 753,
-      "h": 864
-     }
-    ]
-   },
-   [
-    {
-     "type": "image",
-     "src": "assets/img/projects/velnea-hand-cream/14.jpg",
-     "w": 1508,
-     "h": 665
     }
    ],
    [
@@ -287,36 +263,7 @@
      "w": 753,
      "h": 864
     }
-   ],
-   {
-    "mobileScroll": true,
-    "items": [
-     {
-      "type": "image",
-      "src": "assets/img/projects/velnea-hand-cream/26.jpg",
-      "w": 753,
-      "h": 864
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/velnea-hand-cream/27.jpg",
-      "w": 1516,
-      "h": 865
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/velnea-hand-cream/28.jpg",
-      "w": 753,
-      "h": 864
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/velnea-hand-cream/29.jpg",
-      "w": 1516,
-      "h": 865
-     }
-    ]
-   }
+   ]
   ]
  },
  {
