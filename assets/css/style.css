@@ -322,6 +322,11 @@ h1, h2, h3 { margin: 0; font-weight: inherit; font-size: inherit; }
 .gallery-row { display: grid; gap: 20px 10px; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); }
 .gallery-row figure { margin: 0; border-radius: var(--radius); overflow: hidden; background: var(--surface); }
 .gallery-row img, .gallery-row video { width: 100%; height: 100%; object-fit: cover; }
+/* Pictures are drawn 2% larger than their box (1.5% for the cover) and clipped by it: exports from
+   Figma often carry white rounded corners and a bright 1px edge baked into the file, which showed
+   as white corners and hairlines, most visibly in dark mode. */
+.gallery-row img { transform: scale(1.02); }
+.project__hero img { transform: scale(1.015); }
 /* Videos are drawn 1px larger than their figure: iOS Safari scales a video whose pixel ratio differs
    from the figure ratio to a sub-pixel size and leaves a hairline of the figure background on the
    right edge (seen on lepo-1 and the Miro stickers hero). */
