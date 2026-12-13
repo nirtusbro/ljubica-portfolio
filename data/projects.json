@@ -385,29 +385,16 @@
    },
    {
     "type": "image",
-    "src": "assets/img/projects/lepo-event-studio/04.jpg",
-    "w": 1516,
-    "h": 913
-   },
-   [
-    {
-     "type": "image",
-     "src": "assets/img/projects/lepo-event-studio/05.jpg",
-     "w": 753,
-     "h": 864
-    },
-    {
-     "type": "image",
-     "src": "assets/img/projects/lepo-event-studio/06.jpg",
-     "w": 753,
-     "h": 864
-    }
-   ],
-   {
-    "type": "image",
     "src": "assets/img/projects/lepo-event-studio/07.jpg",
     "w": 1516,
     "h": 913
+   },
+   {
+    "type": "video",
+    "w": 1516,
+    "h": 1061,
+    "src": "assets/video/lepo-event-studio/lepo-gif-stikeri-5erj4.mp4",
+    "poster": "assets/video/lepo-event-studio/lepo-gif-stikeri-5erj4.jpg"
    },
    {
     "mobileScroll": true,
@@ -493,7 +480,21 @@
     "h": 913,
     "src": "assets/video/lepo-event-studio/lepo-3.mp4",
     "poster": "assets/video/lepo-event-studio/lepo-3.jpg"
-   }
+   },
+   [
+    {
+     "type": "image",
+     "src": "assets/img/projects/lepo-event-studio/05.jpg",
+     "w": 753,
+     "h": 864
+    },
+    {
+     "type": "image",
+     "src": "assets/img/projects/lepo-event-studio/06.jpg",
+     "w": 753,
+     "h": 864
+    }
+   ]
   ]
  },
  {
