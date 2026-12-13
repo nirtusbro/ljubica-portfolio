@@ -1098,23 +1098,20 @@
     "w": 1516,
     "h": 912
    },
-   {
-    "mobileScroll": true,
-    "items": [
-     {
-      "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/rozeta7-1c8y4.jpg",
-      "w": 753,
-      "h": 862
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/rozeta13-c1pa6.jpg",
-      "w": 753,
-      "h": 863
-     }
-    ]
-   },
+   [
+    {
+     "type": "image",
+     "src": "assets/img/projects/rozeta-resort-and-residence/rozeta7-1c8y4.jpg",
+     "w": 753,
+     "h": 862
+    },
+    {
+     "type": "image",
+     "src": "assets/img/projects/rozeta-resort-and-residence/rozeta13-c1pa6.jpg",
+     "w": 753,
+     "h": 863
+    }
+   ],
    [
     {
      "type": "image",
@@ -1135,63 +1132,54 @@
     "w": 1516,
     "h": 914
    },
-   {
-    "mobileScroll": true,
-    "items": [
-     {
-      "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/rozeta11-ooi7d.jpg",
-      "w": 753,
-      "h": 862
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/rozeta12-dyrg9.jpg",
-      "w": 753,
-      "h": 862
-     }
-    ]
-   },
-   {
-    "mobileScroll": true,
-    "items": [
-     {
-      "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/12.jpg",
-      "w": 753,
-      "h": 864
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/13.jpg",
-      "w": 753,
-      "h": 864
-     }
-    ]
-   },
+   [
+    {
+     "type": "image",
+     "src": "assets/img/projects/rozeta-resort-and-residence/rozeta11-ooi7d.jpg",
+     "w": 753,
+     "h": 862
+    },
+    {
+     "type": "image",
+     "src": "assets/img/projects/rozeta-resort-and-residence/rozeta12-dyrg9.jpg",
+     "w": 753,
+     "h": 862
+    }
+   ],
+   [
+    {
+     "type": "image",
+     "src": "assets/img/projects/rozeta-resort-and-residence/12.jpg",
+     "w": 753,
+     "h": 864
+    },
+    {
+     "type": "image",
+     "src": "assets/img/projects/rozeta-resort-and-residence/13.jpg",
+     "w": 753,
+     "h": 864
+    }
+   ],
    {
     "type": "image",
     "src": "assets/img/projects/rozeta-resort-and-residence/roze-lbers.jpg",
     "w": 1516,
     "h": 914
    },
-   {
-    "mobileScroll": true,
-    "items": [
-     {
-      "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/17.jpg",
-      "w": 753,
-      "h": 863
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/minimalist-matchbox-with-geometric-star--1py3v.jpg",
-      "w": 753,
-      "h": 860
-     }
-    ]
-   },
+   [
+    {
+     "type": "image",
+     "src": "assets/img/projects/rozeta-resort-and-residence/17.jpg",
+     "w": 753,
+     "h": 863
+    },
+    {
+     "type": "image",
+     "src": "assets/img/projects/rozeta-resort-and-residence/minimalist-matchbox-with-geometric-star--1py3v.jpg",
+     "w": 753,
+     "h": 860
+    }
+   ],
    {
     "type": "image",
     "src": "assets/img/projects/rozeta-resort-and-residence/19.jpg",
