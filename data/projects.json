@@ -1036,9 +1036,9 @@
   },
   "hero": {
    "type": "image",
-   "src": "assets/img/projects/rozeta-resort-and-residence/hero.jpg",
    "w": 1516,
-   "h": 953
+   "h": 953,
+   "src": "assets/img/projects/rozeta-resort-and-residence/rozeta1-l2aac.jpg"
   },
   "about": [
    "A visual identity for Rozeta Resort & Residence, a luxury mountain retreat located in the heart of Kopaonik, Serbia. Inspired by the architectural rosette, the brand symbol brings together references to snowflakes, mountain peaks and the natural surroundings of the resort. Its twelve petals also represent the twelve months of the year, reflecting the destination's year-round appeal. The geometric symbol became the foundation of a cohesive visual language, extending across decorative patterns, brand applications and communication materials. I developed the complete visual identity, including the logo, graphic system, brand guidelines and applications, creating a distinctive balance between contemporary elegance and mountain-inspired aesthetics.",
@@ -1049,17 +1049,23 @@
    [
     {
      "type": "image",
-     "src": "assets/img/projects/rozeta-resort-and-residence/01.jpg",
+     "src": "assets/img/projects/rozeta-resort-and-residence/rozeta2-lxmys.jpg",
      "w": 753,
-     "h": 864
+     "h": 862
     },
     {
      "type": "image",
-     "src": "assets/img/projects/rozeta-resort-and-residence/02.jpg",
+     "src": "assets/img/projects/rozeta-resort-and-residence/rozeta3-ug4na.jpg",
      "w": 753,
-     "h": 864
+     "h": 862
     }
    ],
+   {
+    "type": "image",
+    "src": "assets/img/projects/rozeta-resort-and-residence/05.jpg",
+    "w": 1516,
+    "h": 913
+   },
    {
     "type": "image",
     "src": "assets/img/projects/rozeta-resort-and-residence/03.jpg",
@@ -1072,54 +1078,79 @@
     "w": 1516,
     "h": 445
    },
-   {
-    "type": "image",
-    "src": "assets/img/projects/rozeta-resort-and-residence/05.jpg",
-    "w": 1516,
-    "h": 913
-   },
    [
     {
      "type": "image",
-     "src": "assets/img/projects/rozeta-resort-and-residence/06.jpg",
+     "src": "assets/img/projects/rozeta-resort-and-residence/rozeta4-z0sw3.jpg",
      "w": 753,
-     "h": 864
+     "h": 862
     },
     {
      "type": "image",
-     "src": "assets/img/projects/rozeta-resort-and-residence/07.jpg",
+     "src": "assets/img/projects/rozeta-resort-and-residence/rozeta5-cxx49.jpg",
      "w": 753,
-     "h": 864
+     "h": 862
     }
    ],
    {
     "type": "image",
-    "src": "assets/img/projects/rozeta-resort-and-residence/08.jpg",
+    "src": "assets/img/projects/rozeta-resort-and-residence/rozeta6-bcv95.jpg",
     "w": 1516,
-    "h": 913
+    "h": 912
    },
    {
     "mobileScroll": true,
     "items": [
      {
       "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/09.jpg",
+      "src": "assets/img/projects/rozeta-resort-and-residence/rozeta7-1c8y4.jpg",
       "w": 753,
-      "h": 864
+      "h": 862
      },
      {
       "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/10.jpg",
+      "src": "assets/img/projects/rozeta-resort-and-residence/rozeta13-c1pa6.jpg",
       "w": 753,
-      "h": 864
+      "h": 863
      }
     ]
    },
+   [
+    {
+     "type": "image",
+     "src": "assets/img/projects/rozeta-resort-and-residence/rozeta9-6sm3c.jpg",
+     "w": 753,
+     "h": 864
+    },
+    {
+     "type": "image",
+     "src": "assets/img/projects/rozeta-resort-and-residence/rozeta10-1rub7.jpg",
+     "w": 753,
+     "h": 864
+    }
+   ],
    {
     "type": "image",
-    "src": "assets/img/projects/rozeta-resort-and-residence/11.jpg",
+    "src": "assets/img/projects/rozeta-resort-and-residence/roz-pke3g.jpg",
     "w": 1516,
-    "h": 913
+    "h": 914
+   },
+   {
+    "mobileScroll": true,
+    "items": [
+     {
+      "type": "image",
+      "src": "assets/img/projects/rozeta-resort-and-residence/rozeta11-ooi7d.jpg",
+      "w": 753,
+      "h": 862
+     },
+     {
+      "type": "image",
+      "src": "assets/img/projects/rozeta-resort-and-residence/rozeta12-dyrg9.jpg",
+      "w": 753,
+      "h": 862
+     }
+    ]
    },
    {
     "mobileScroll": true,
@@ -1140,26 +1171,9 @@
    },
    {
     "type": "image",
-    "src": "assets/img/projects/rozeta-resort-and-residence/14.jpg",
+    "src": "assets/img/projects/rozeta-resort-and-residence/roze-lbers.jpg",
     "w": 1516,
-    "h": 913
-   },
-   {
-    "mobileScroll": true,
-    "items": [
-     {
-      "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/15.jpg",
-      "w": 753,
-      "h": 864
-     },
-     {
-      "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/16.jpg",
-      "w": 753,
-      "h": 864
-     }
-    ]
+    "h": 914
    },
    {
     "mobileScroll": true,
@@ -1168,13 +1182,13 @@
       "type": "image",
       "src": "assets/img/projects/rozeta-resort-and-residence/17.jpg",
       "w": 753,
-      "h": 864
+      "h": 863
      },
      {
       "type": "image",
-      "src": "assets/img/projects/rozeta-resort-and-residence/18.jpg",
+      "src": "assets/img/projects/rozeta-resort-and-residence/minimalist-matchbox-with-geometric-star--1py3v.jpg",
       "w": 753,
-      "h": 864
+      "h": 860
      }
     ]
    },
@@ -1197,7 +1211,13 @@
      "w": 753,
      "h": 864
     }
-   ]
+   ],
+   {
+    "type": "image",
+    "src": "assets/img/projects/rozeta-resort-and-residence/14.jpg",
+    "w": 1516,
+    "h": 913
+   }
   ]
  },
  {
