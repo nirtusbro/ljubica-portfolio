@@ -500,10 +500,24 @@ html[data-theme="dark"] .pg { --pg-panel: #191919; --pg-sep: #363636; --pg-ink: 
 .pg-motion .pg-stage { flex: 1 1 auto; min-height: 0; }
 .pg-slide { position: absolute; inset: 0; }
 .pg-slide:not(.is-active) { display: none; }
-.pg-carousel.is-ready .pg-slide.is-active { z-index: 1; animation: pg-fade .35s ease both; }
-.pg-carousel.is-ready .pg-slide.is-leaving { display: block; z-index: 0; }
+/* One album / clip slides out sideways while the next slides in beside it, 4px apart like the photos.
+   Going on, the new one comes in from the right; going back (data-dir="prev"), from the left. */
+.pg-carousel.is-ready .pg-stage { overflow: hidden; }
+.pg-carousel.is-ready .pg-slide.is-active { z-index: 1; animation: pg-in-next .55s cubic-bezier(.45, 0, .2, 1) both; }
+.pg-carousel.is-ready .pg-slide.is-leaving { display: block; z-index: 0; animation: pg-out-next .55s cubic-bezier(.45, 0, .2, 1) both; }
+.pg-carousel.is-ready[data-dir="prev"] .pg-slide.is-active { animation-name: pg-in-prev; }
+.pg-carousel.is-ready[data-dir="prev"] .pg-slide.is-leaving { animation-name: pg-out-prev; }
 .pg-carousel.is-ready.is-still .pg-slide.is-active { animation: none; }
+@keyframes pg-in-next { from { transform: translateX(calc(100% + 4px)); } }
+@keyframes pg-out-next { to { transform: translateX(calc(-100% - 4px)); } }
+@keyframes pg-in-prev { from { transform: translateX(calc(-100% - 4px)); } }
+@keyframes pg-out-prev { to { transform: translateX(calc(100% + 4px)); } }
 @keyframes pg-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  /* no sliding for visitors who asked for less motion: a short fade */
+  .pg-carousel.is-ready[data-dir] .pg-slide.is-active { animation: pg-fade .2s ease both; }
+  .pg-carousel.is-ready[data-dir] .pg-slide.is-leaving { animation: none; }
+}
 
 .pg-roll__grid {
   height: 100%;

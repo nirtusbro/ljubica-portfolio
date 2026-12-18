@@ -7,8 +7,11 @@
     return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
   }
 
-  // One clock for both cards: every PACE ms each of them moves on to its next album / clip.
-  var PACE = 6000;
+  // How often a card moves on to its next album / clip by itself. Both cards count on one clock that
+  // beats every BEAT ms, so each pace has to be a whole number of beats.
+  var PACE_ALBUMS = 4000;
+  var PACE_CLIPS = 6000;
+  var BEAT = 2000;
   // After a visitor picks an album / clip themselves, that card stays on it this long before it
   // starts turning by itself again.
   var REST = 20000;
@@ -20,7 +23,7 @@
     var tabs = [].slice.call(root.querySelectorAll('.pg-tabs [role="tab"]'));
     var dots = [].slice.call(root.querySelectorAll('.pg-dots button'));
     if (!stage || !slides.length) return;
-    var current = -1, onScreen = true, seen = true, leaveTimer = null;
+    var current = -1, shown = -1, asked = 0, onScreen = true, seen = true, leaveTimer = null;
 
     // which one shows first
     var start = 0;
@@ -38,36 +41,95 @@
       if (p && p.catch) p.catch(function () {});
     }
 
+    // The pictures of an album / the still of a clip. Those that are not showing are not downloaded
+    // with the page, so they are fetched here, a step ahead of the one that is showing.
+    var stills = slides.map(function () { return null; });
+    function pictures(i) {
+      var list = [].slice.call(slides[i].querySelectorAll('img'));
+      list.forEach(function (m) { m.loading = 'eager'; });
+      var v = video(i);
+      if (v && v.getAttribute('poster')) {
+        if (!stills[i]) { stills[i] = new Image(); stills[i].src = v.poster; }
+        list.push(stills[i]);
+      }
+      return list;
+    }
+    function warm(i) {
+      pictures((i + slides.length) % slides.length).forEach(function (m) {
+        if (m.decode) m.decode().catch(function () {});
+      });
+    }
+    // Calls back once the pictures of slide i are there (at once if they already are), or after
+    // 0.9s at the latest, so a slow picture never holds the card up for long.
+    function whenLoaded(i, done) {
+      var waiting = 0, called = false;
+      var limit = setTimeout(go, 900);
+      function go() { if (called) return; called = true; clearTimeout(limit); done(); }
+      pictures(i).forEach(function (m) {
+        if (m.complete) return;
+        waiting++;
+        var one = function () {
+          m.removeEventListener('load', one); m.removeEventListener('error', one);
+          if (--waiting === 0) go();
+        };
+        m.addEventListener('load', one); m.addEventListener('error', one);
+      });
+      if (!waiting) go();
+    }
+
+    // current: the one that is picked (names and dots follow it at once). shown: the one in the
+    // stage, which follows as soon as its pictures are loaded, so nothing slides in empty.
     function show(i, focus, auto) {
+      // which way it slides: on to a later one (also from the last round to the first), or back
+      var back = i < current;
       i = (i + slides.length) % slides.length;
       if (!auto) byHand = Date.now();                    // also when they pick the one that is showing
       if (i === current) return;
-      var prev = current;
       current = i;
-      slides.forEach(function (s, k) {
-        s.classList.toggle('is-active', k === i);
-        // the slide being replaced stays under the new one while it fades in
-        s.classList.toggle('is-leaving', k === prev);
-      });
-      clearTimeout(leaveTimer);
-      leaveTimer = setTimeout(function () {
-        slides.forEach(function (s, k) {
-          s.classList.remove('is-leaving');
-          var v = s.querySelector('video');
-          if (v && k !== current && !v.paused) v.pause();
-        });
-      }, 400);
       tabs.forEach(function (t, k) {
         t.setAttribute('aria-selected', k === i ? 'true' : 'false');
         if (k === i) t.removeAttribute('tabindex'); else t.setAttribute('tabindex', '-1');
       });
       dots.forEach(function (d, k) { d.classList.toggle('is-active', k === i); });
-      play(i);
       if (focus && tabs[i]) tabs[i].focus();
+      var ask = ++asked;
+      if (shown < 0) { swap(i, back); return; }          // the first one: no waiting
+      whenLoaded(i, function () { if (ask === asked) swap(i, back); });
     }
 
-    // Turning by itself: called by the page's one clock (below), so both cards change at the same
-    // moment. A card sits a beat out while the mouse is over it or the keyboard is in it, while it
+    function swap(i, back) {
+      if (i === shown) return;
+      var prev = shown;
+      shown = i;
+      root.setAttribute('data-dir', back ? 'prev' : 'next');
+      slides.forEach(function (s, k) {
+        s.classList.toggle('is-active', k === i);
+        // the slide being replaced stays in the stage while it slides out
+        s.classList.toggle('is-leaving', k === prev);
+      });
+      // when the new one has arrived the old one is put away (and its clip stopped); the timer is
+      // only for the case that no animation runs
+      var settle = function () {
+        slides[i].removeEventListener('animationend', arrived);
+        if (shown !== i) return;                           // a later change has taken over
+        clearTimeout(leaveTimer);
+        slides.forEach(function (s, k) {
+          s.classList.remove('is-leaving');
+          var v = s.querySelector('video');
+          if (v && k !== shown && !v.paused) v.pause();
+        });
+      };
+      var arrived = function (e) { if (e.target === slides[i]) settle(); };
+      clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(settle, 2500);
+      slides[i].addEventListener('animationend', arrived);
+      play(i);
+      warm(i + 1);
+      warm(i - 1);
+    }
+
+    // Turning by itself: called on every beat of the page's one clock (below) and acting on the
+    // beats that are this card's. A card sits its turn out while the mouse is over it or the keyboard is in it, while it
     // or the tab is out of sight, for a while after the visitor changed it by hand, and for visitors who
     // asked their device for less motion or less data (each new clip is a download of several MB).
     var calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -79,7 +141,9 @@
     }
     root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hovering = true; });
     root.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hovering = false; });
-    turners.push(function () {
+    var beats = Math.max(1, Math.round((root.querySelector('video') ? PACE_CLIPS : PACE_ALBUMS) / BEAT));
+    turners.push(function (beat) {
+      if (beat % beats) return;
       if (slides.length < 2 || hovering || !seen || document.hidden || saving || (calm && calm.matches) || keyboardInside()) return;
       if (Date.now() - byHand < REST) return;
       show(current + 1, false, true);
@@ -135,7 +199,7 @@
       if (changed && Math.abs(d) < 50) return;
       travelled += d;
       if (Math.abs(travelled) < 30) return;
-      travelled = 0; changed = true; lockedUntil = now + 450;
+      travelled = 0; changed = true; lockedUntil = now + 600;   // until the slide has finished
       show(current + dir);                               // show() wraps round at either end
     }, { passive: false });
 
@@ -143,9 +207,9 @@
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (entries) {
         onScreen = entries[entries.length - 1].isIntersecting;
-        var v = video(current);
+        var v = video(shown);
         if (!v) return;
-        if (onScreen) play(current); else if (!v.paused) v.pause();
+        if (onScreen) play(shown); else if (!v.paused) v.pause();
       }, { rootMargin: '200px 0px' }).observe(stage);
       // a second, exact watch: the card turns by itself only while it can really be seen
       new IntersectionObserver(function (entries) {
@@ -158,7 +222,8 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('is-still'); }); });
   });
 
-  if (turners.length) setInterval(function () { turners.forEach(function (turn) { turn(); }); }, PACE);
+  var beat = 0;
+  if (turners.length) setInterval(function () { beat++; turners.forEach(function (turn) { turn(beat); }); }, BEAT);
 
   // "Say my name": the speaker button plays the recording.
   var button = document.querySelector('.pg-name__play');

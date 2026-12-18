@@ -121,8 +121,10 @@ it with Experience on 2026-10-12).
   their cell (cropped from the centre), so any proportion works; the current ones are cropped to the
   Figma cells (228 : 220). An album without photos is left out.
 - Camera roll and motion are carousels: one album / clip at a time, picked with the names under it or
-  the dots above it (arrow keys and swiping work too). Left alone, both cards turn by themselves
-  (every 6 seconds, both at the same moment: `PACE` in `playground.js`); they hold still under the mouse, for 20 seconds after someone picks an album or clip themselves, while the keyboard is in
+  the dots above it (arrow keys and swiping work too). One slides out sideways as the next slides
+  in (a short fade for visitors who asked for reduced motion); the next one's pictures are fetched a
+  step ahead so it does not arrive empty. Left alone, both cards turn by themselves
+  (albums every 4 seconds, clips every 6: `PACE_ALBUMS` and `PACE_CLIPS` in `playground.js`); they hold still under the mouse, for 20 seconds after someone picks an album or clip themselves, while the keyboard is in
   the card, off screen, and for visitors who asked for reduced motion or, for the clips, data saving.
   On desktop, scrolling with the pointer over a card steps through its albums / clips in an endless
   loop, so the page does not scroll while the pointer is over one of these two cards. Only the clip that is showing is downloaded and
