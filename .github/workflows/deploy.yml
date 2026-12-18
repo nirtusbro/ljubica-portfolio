@@ -35,6 +35,8 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html about work assets admin _site/
+          # the Playground page is optional (built only when data/playground.json exists)
+          if [ -d playground ]; then cp -r playground _site/; fi
           cp CNAME site.webmanifest favicon.ico ./*.png _site/
 
       - name: Setup Pages

@@ -367,6 +367,227 @@ h1, h2, h3 { margin: 0; font-weight: inherit; font-size: inherit; }
 }
 .related .card__body { padding-bottom: 0; }
 
+/* ---------- Playground ---------- */
+/* Figma: page "Playground", 1920w light / dark frames. Sizes there are multiplied by --u, which is
+   1px when the page is 1920px wide and follows the page width, so the four cards keep their
+   proportions on smaller and larger screens; small text stops shrinking at 13px.
+   The width is measured on <main> (container units), which unlike 100vw leaves out the scrollbar. */
+
+.page-playground main { container-type: inline-size; }
+
+/* --u is one design pixel (the design is 1920 wide). On a window that is not tall enough for the
+   design at that size, --u follows the height instead, so the four cards are all on screen when the
+   page opens: 1084.7 design px of cards, gaps and padding, plus 32px that does not scale (the album
+   names line and the card borders), below the header. Under 0.45 the page scrolls instead. */
+.pg {
+  --pg-vh: 100vh;
+  --pg-fit: calc((var(--pg-vh) - var(--header-h) - 32px) / 1084.7);
+  --u: clamp(0.45px, min(100vw / 1920, var(--pg-fit)), 1.3px);
+  --u: clamp(0.45px, min(100cqw / 1920, var(--pg-fit)), 1.3px);
+  --pg-text: clamp(12px, 5.25px + 10.25 * var(--u), 17px);
+  --pg-border: #bababa;
+  --pg-panel: #f4f1ec;
+  --pg-sep: #e0e0e0;
+  --pg-ink: #505050;
+  --pg-dot: #ccc;
+  --pg-dot-on: #141414;
+  --pg-radius: clamp(12px, 20 * var(--u), 26px);
+  --pg-radius-in: clamp(5px, 8.44 * var(--u), 11px);
+  --pg-title: clamp(12px, 14.3 * var(--u), 15.7px);
+  display: grid;
+  row-gap: calc(36 * var(--u));
+  padding: calc(50 * var(--u)) var(--gutter) calc(59 * var(--u));
+}
+@supports (height: 100svh) { .pg { --pg-vh: 100svh; } }
+html[data-theme="dark"] .pg { --pg-panel: #191919; --pg-sep: #363636; --pg-ink: #fff; --pg-dot-on: #fff; }
+
+.pg__row { display: grid; gap: var(--card-gap); }
+.pg__row--top { grid-template-columns: minmax(0, 1005fr) minmax(0, 838fr); }
+.pg__row--bottom { grid-template-columns: minmax(0, 737fr) minmax(0, 1110fr); }
+
+.pg-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+  padding: calc(20 * var(--u)) calc(27 * var(--u)) calc(26 * var(--u)) calc(26 * var(--u));
+}
+.pg-card__title { font-size: var(--pg-title); line-height: 1.5105; text-transform: uppercase; }
+/* the heading line plus this margin is 40 design px, whatever the heading's own size */
+.pg-card > .pg-card__title { margin-bottom: max(3px, 40 * var(--u) - 1.5105em); }
+.pg-card__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: max(3px, 44 * var(--u) - 1.5105 * var(--pg-title)); }
+
+/* say my name */
+.pg-name { padding-left: calc(27 * var(--u)); padding-right: calc(28 * var(--u)); }
+.pg-name__panel {
+  flex: 1;
+  min-height: calc(308 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(80.2 * var(--u));
+  padding: calc(24 * var(--u)) calc(64 * var(--u));
+  border-radius: var(--pg-radius-in);
+  background: var(--pg-panel);
+}
+.pg-name__word { flex: none; margin-top: calc(-19.9 * var(--u)); }
+.pg-name__big {
+  font-family: "Albert Sans", var(--font-body);
+  font-size: calc(84 * var(--u));
+  line-height: 1;
+  white-space: nowrap;
+  margin-left: calc(-3.8 * var(--u));   /* the L's own side bearing: the drawn letter starts 3px in from the line below */
+}
+.pg-name__phon {
+  display: flex;
+  align-items: center;
+  gap: calc(17.8 * var(--u));
+  margin-top: calc(25 * var(--u));
+  font-weight: 300;
+  font-size: calc(30.64 * var(--u));
+  line-height: 1.0124;
+  color: var(--pg-ink);
+  white-space: nowrap;
+}
+.pg-name__play {
+  flex: none;
+  display: block;
+  width: calc(26.83 * var(--u)); min-width: 20px;
+  margin: 0; padding: 0;
+  border: 0; background: none; color: var(--fg); cursor: pointer;
+  position: relative;
+}
+.pg-name__play::after { content: ""; position: absolute; inset: -10px; }   /* larger tap target */
+.pg-name__play svg { width: 100%; height: auto; }
+.pg-name__play:hover { opacity: .6; }
+.pg-name__play:focus-visible { outline: 1px solid currentColor; outline-offset: 6px; border-radius: 2px; }
+.pg-name__play.is-playing { animation: pg-pulse .8s ease-in-out infinite alternate; }
+@keyframes pg-pulse { to { opacity: .35; } }
+.pg-name__facts, .pg-collection__facts, .pg-tabs {
+  font-weight: 300;
+  font-size: var(--pg-text);
+  line-height: 1.568;
+  color: var(--pg-ink);
+}
+.pg-name__facts { min-width: 0; }
+
+/* the collection */
+.pg-collection__body { display: flex; align-items: flex-start; gap: calc(52 * var(--u)); }
+.pg-collection__media {
+  flex: 0 0 calc(308 * var(--u));
+  aspect-ratio: 1;
+  border-radius: var(--pg-radius-in);
+  overflow: hidden;
+  background: #f4f1ec;
+}
+.pg-collection__media img, .pg-collection__media video { width: 100%; height: 100%; object-fit: cover; }
+.pg-collection__facts { flex: 1 1 0; min-width: 0; max-width: 22.71em; margin-top: calc(-6 * var(--u)); }
+/* the rule under each line is drawn 6px shorter than the text may run, as in the design */
+.pg-collection__facts li {
+  min-height: calc(39 * var(--u));
+  display: flex;
+  align-items: center;
+  padding-bottom: calc(1.7 * var(--u) + 1px);
+  line-height: min(1.568em, 39 * var(--u) - 3px);
+  background: linear-gradient(var(--pg-sep), var(--pg-sep)) no-repeat left bottom / min(100%, 22.32em) 1px;
+}
+
+/* camera roll and motion: one album / clip at a time */
+.pg-carousel { padding: calc(15.92 * var(--u)) calc(21.4 * var(--u)) calc(21.7 * var(--u)); }
+.pg-stage { position: relative; touch-action: pan-y; }
+/* as tall as in the design; when the page is scaled to a short window the photos get wider than tall */
+.pg-roll .pg-stage { height: calc(444 * var(--u)); }
+.pg-motion .pg-stage { flex: 1 1 auto; min-height: 0; }
+.pg-slide { position: absolute; inset: 0; }
+.pg-slide:not(.is-active) { display: none; }
+.pg-carousel.is-ready .pg-slide.is-active { z-index: 1; animation: pg-fade .35s ease both; }
+.pg-carousel.is-ready .pg-slide.is-leaving { display: block; z-index: 0; }
+.pg-carousel.is-ready.is-still .pg-slide.is-active { animation: none; }
+@keyframes pg-fade { from { opacity: 0; } }
+
+.pg-roll__grid {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4px;
+}
+.pg-roll__grid li, .pg-motion .pg-slide { border-radius: var(--pg-radius-in); overflow: hidden; background: var(--surface); }
+.pg-roll__grid img, .pg-motion .pg-slide img, .pg-motion .pg-slide video { width: 100%; height: 100%; object-fit: cover; }
+
+.pg-dots { display: flex; align-items: center; gap: 8px; }
+.pg-dots button {
+  position: relative;
+  width: 8px; height: 8px; margin: 0; padding: 0;
+  border: 0; border-radius: 4px; background: var(--pg-dot); cursor: pointer;
+  transition: width .25s ease, background-color .25s ease;
+}
+.pg-dots button::after { content: ""; position: absolute; inset: -8px -4px; }
+.pg-dots button.is-active { width: 24px; background: var(--pg-dot-on); }
+
+.pg-tabs { display: flex; flex-wrap: wrap; align-items: baseline; margin-top: calc(16 * var(--u)); }
+.pg-tabs button {
+  margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; cursor: pointer;
+  text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+.pg-tabs button:hover, .pg-tabs button[aria-selected="true"] { text-decoration-line: underline; }
+.pg-tabs button:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+.pg-tabs span { margin: 0 .3em; }
+
+/* Without JavaScript (the script adds .is-ready): every album and clip is listed, with its name. */
+.pg-carousel:not(.is-ready) .pg-dots, .pg-carousel:not(.is-ready) .pg-tabs { display: none; }
+.pg-carousel:not(.is-ready) .pg-stage { height: auto; aspect-ratio: auto; display: grid; gap: 4px; }
+.pg-carousel:not(.is-ready) .pg-slide { position: relative; display: block; aspect-ratio: 692 / 444; }
+.pg-carousel:not(.is-ready) .pg-slide::before {
+  content: attr(data-title);
+  position: absolute; left: 8px; top: 8px; z-index: 2;
+  padding: 0 8px; border-radius: 4px; background: var(--bg); color: var(--fg); font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  /* one card per line */
+  .pg { --u: clamp(0.73px, 100vw / 1100, 1px); }
+  .pg__row--top, .pg__row--bottom { grid-template-columns: minmax(0, 1fr); }
+  .pg-roll .pg-stage { height: auto; aspect-ratio: 692 / 444; }
+  .pg__row { gap: calc(36 * var(--u)); }
+  .pg-motion .pg-stage { flex: none; aspect-ratio: 1059 / 444; }
+  .pg-collection__facts { max-width: none; }
+  .pg-collection__facts li { background-size: 100% 1px; }
+}
+
+@media (max-width: 800px) {
+  .pg { --u: 1px; row-gap: var(--card-gap); padding: 16px var(--gutter) 40px; }
+  .pg__row { gap: var(--card-gap); }
+  .pg-card, .pg-carousel { padding: 12px 14px 16px; }
+  .pg-card > .pg-card__title, .pg-card__head { margin-bottom: 10px; }
+  .pg-name__panel { min-height: 0; flex-direction: column; align-items: flex-start; gap: 26px; padding: 34px 22px 30px; }
+  .pg-name__word { margin-top: 0; }
+  .pg-name__big { font-size: clamp(56px, 19vw, 84px); }
+  .pg-name__phon { font-size: clamp(20px, 6.6vw, 30px); gap: 14px; margin-top: 10px; }
+  .pg-name__play { width: 24px; }
+  .pg-collection__body { gap: 20px; }
+  .pg-collection__media { flex-basis: 40%; }
+  .pg-collection__facts { margin-top: 0; }
+  .pg-collection__facts li { display: block; min-height: 0; padding: 7px 0 9px; line-height: inherit; }
+  .pg-collection__facts li:first-child { padding-top: 0; }
+  .pg-motion .pg-stage { aspect-ratio: 3 / 2; }
+  .pg-tabs { margin-top: 12px; }
+}
+
+@media (max-width: 600px) {
+  .pg-collection__body { flex-direction: column; }
+  .pg-collection__media { flex: none; width: 100%; }
+  .pg-collection__facts { flex: none; width: 100%; }
+  /* two photos per line, as in the phone layout */
+  .pg-roll .pg-stage { aspect-ratio: 460 / 668; }
+  .pg-roll__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* the tab names wrap here: space them apart instead of dots that end up at a line edge */
+  .pg-tabs { gap: 2px 16px; }
+  .pg-tabs span { display: none; }
+  .pg-carousel:not(.is-ready) .pg-slide { aspect-ratio: 460 / 668; }
+}
+
 /* ---------- Footer ---------- */
 
 .site-footer {
@@ -447,4 +668,13 @@ h1, h2, h3 { margin: 0; font-weight: inherit; font-size: inherit; }
   .gallery-row { grid-template-columns: 1fr; }
   .gallery-row--mobile-scroll { grid-template-columns: none; }
   .site-nav a { font-size: 12px; }
+}
+
+@media (max-width: 360px) {
+  /* the smallest phones: keep the logo whole beside the three links */
+  .site-header__logo { margin-right: 8px; }
+  .site-header__logo svg { height: 18px; }
+  .site-header__right { gap: 6px; }
+  .site-nav ul { gap: 8px; }
+  .site-nav a { font-size: 11px; }
 }

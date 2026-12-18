@@ -15,14 +15,14 @@
       "id": "work"
     },
     {
+      "label": "Playground",
+      "href": "playground.html",
+      "id": "playground"
+    },
+    {
       "label": "About",
       "href": "about.html",
       "id": "about"
-    },
-    {
-      "label": "Contact",
-      "href": "#contact",
-      "id": "contact"
     }
   ],
   "services": [

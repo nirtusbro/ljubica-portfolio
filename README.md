@@ -8,19 +8,23 @@ dependencies: plain HTML, CSS and a little JavaScript.
 ```
 index.html            home (work grid)          ← generated
 about/index.html      about + experience        ← generated  (served as /about/)
+playground/index.html playground (four cards)   ← generated  (served as /playground/)
 work/<slug>/index.html  one page per project    ← generated  (served as /work/<slug>/)
 assets/css/style.css  all styling
 assets/js/main.js     card hover on touch, horizontal rows, video play/pause, light/dark toggle
+assets/js/playground.js  Playground page only: the two carousels and the pronunciation button
 assets/img/           thumbnails, hover artwork, portrait, project images
 assets/video/         project videos (mp4) with poster frames (jpg)
+assets/audio/         the voice recording of the Playground page
 assets/svg/           logo (logo-short.svg = "Ljubica" only, shown on phones) and LinkedIn icon
 favicon.ico, favicon-*.png, apple-touch-icon.png,
 android-chrome-*.png, site.webmanifest   favicon set (pink "Љ" circle)
 og-image.png          1200x630 preview shown when a link is shared (Telegram, Discord, X…)
 data/site.json        name, intro text, email, LinkedIn URL, site URL, nav, experience
 data/projects.json    the 13 projects (title, tags, thumbnail, hover art, page content)
+data/playground.json  the Playground page (optional: without it the page and its nav link are left out)
 build.js              checks the data files and regenerates the HTML from them
-admin/                browser admin for projects and About details (see "Admin page")
+admin/                browser admin for projects, Playground and About details (see "Admin page")
 .github/workflows/deploy.yml   builds and publishes the site on every push to main
 ```
 
@@ -29,7 +33,7 @@ admin/                browser admin for projects and About details (see "Admin p
 Two ways, and they can be mixed:
 
 - **In the browser:** the admin page at `/admin/` (see "Admin page" below). No tools needed.
-- **By hand:** change `data/site.json` / `data/projects.json`, run `node build.js` (needs Node.js;
+- **By hand:** change `data/site.json` / `data/projects.json` / `data/playground.json`, run `node build.js` (needs Node.js;
   nothing to install) to check the result locally, commit and push.
 
 Either way, every push to `main` runs `.github/workflows/deploy.yml`, which runs `node build.js` and
@@ -41,8 +45,8 @@ Do not edit the generated `.html` files by hand; the next build overwrites them.
 ## Admin page (`/admin/`)
 
 `admin/` is a static page (plain HTML/CSS/JS, nothing loaded from elsewhere) for adding, editing,
-reordering and deleting projects, and for the About text, contact details, experience list, portrait
-and CV. It talks straight to GitHub's API from the browser:
+reordering and deleting projects, for the Playground page (texts, voice recording, camera-roll
+albums, motion clips), and for the About text, contact details, experience list, portrait and CV. It talks straight to GitHub's API from the browser:
 
 - **Publish = one commit.** New pictures and videos, the changed `data/*.json` and the removal of files
   nothing refers to any more go into a single commit on `main`. Nothing is ever force-pushed, so any
@@ -91,6 +95,50 @@ server instead.
 `experience` in `data/site.json` is the list under the portrait: `company`, `role`, `period`.
 The older `services` key is kept in the file but no longer shown (the Figma About page replaced
 it with Experience on 2026-10-12).
+
+### Playground page
+
+`data/playground.json` holds the four cards of `/playground/` (Figma page "Playground"):
+
+```json
+{
+  "name": { "title": "Say my name", "word": "Ljubica", "phonetic": "LYOO-bee-tsa",
+            "audio": "assets/audio/ljubica.m4a", "facts": ["Origin: …", "Meaning: …"] },
+  "collection": { "title": "My personal Vučko collection",
+                  "media": { "type": "video", "src": "assets/video/playground/vucko.mp4", "poster": "…/vucko.jpg" },
+                  "facts": ["One line per row of the list."] },
+  "cameraRoll": { "title": "Camera roll",
+                  "albums": [ { "title": "Textures", "photos": [ { "src": "assets/img/playground/textures-1.jpg", "w": 912, "h": 880 } ] } ] },
+  "motion": { "title": "Motion experiments",
+              "clips": [ { "title": "Spring", "type": "video", "src": "…/spring.mp4", "poster": "…/spring.jpg" } ] }
+}
+```
+
+- `phonetic` is printed between slashes; `audio` (M4A or MP3) is what the speaker button plays. Without
+  `audio` the button is left out.
+- `collection.media` is an image or a video, shown as a square (a video loops without sound).
+- An album shows its first 6 photos: 3 across and 2 down, 2 across and 3 down on phones. Photos fill
+  their cell (cropped from the centre), so any proportion works; the current ones are cropped to the
+  Figma cells (228 : 220). An album without photos is left out.
+- Camera roll and motion are carousels: one album / clip at a time, picked with the names under it or
+  the dots above it (arrow keys and swiping work too). On desktop, scrolling with the pointer over a
+  card also steps through its albums / clips in an endless loop (the page does not scroll while the
+  pointer is over one of these two cards). Only the clip that is showing is downloaded and
+  played. A clip named Spring, Summer, Autumn or Winter opens first during that season; otherwise the
+  first one does. Without JavaScript every album and clip is simply listed.
+- The big word is set in Albert Sans (loaded on this page only); everything else is Archivo.
+- The four season clips were encoded from Ljubica's WebM exports (her MP4 exports of the same clips are
+  blocky): H.264, 1440x960, 30 fps, no audio, `ffmpeg -crf 23 -maxrate 5M -bufsize 10M -preset slower
+  -tune film -movflags +faststart`. The WebM files carry uneven timestamps, so the frames are re-timed
+  to an even 30 fps (`setpts=N/30/TB`). The grain in Spring and Autumn is what costs the space; the
+  5 Mbit/s cap keeps a clip at 5 to 10 MB.
+- The page is laid out for the 1920px Figma frame and scales with the window (`--u` in `style.css`
+  is one Figma pixel); below 1100px the cards stack in one column. With the cards side by side the
+  page also scales to the window's height, so all four cards are on screen without scrolling (the
+  footer is below the fold): the cards keep the design's widths and get shorter, so the photos and the
+  motion clip, which are cropped to fill their cells, show a wider slice. Windows under about 620px
+  high scroll instead.
+- Removing `data/playground.json` removes the page and hides its link in the header.
 
 ### Project page fields
 

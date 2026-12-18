@@ -1,0 +1,287 @@
+{
+  "name": {
+    "title": "Say my name",
+    "word": "Ljubica",
+    "phonetic": "LYOO-bee-tsa",
+    "audio": "assets/audio/ljubica.m4a",
+    "facts": [
+      "Origin: Slavic, Serbian.",
+      "Meaning: Violet flower; associated with love and affection.",
+      "Etymology: From the Slavic root ljub-, meaning love.",
+      "Diminutives: Ljubi, Ljuca, Ljubičica.",
+      "International counterparts: Violet, Viola, Violeta."
+    ]
+  },
+  "collection": {
+    "title": "My personal Vučko collection",
+    "media": {
+      "type": "video",
+      "w": 900,
+      "h": 900,
+      "src": "assets/video/playground/vucko.mp4",
+      "poster": "assets/video/playground/vucko.jpg"
+    },
+    "facts": [
+      "Official mascot of the Sarajevo ’84 Winter Olympics.",
+      "Designed by Slovenian artist Jože Trobec.",
+      "Chosen from 836 competition entries.",
+      "Inspired by the wolves of the Dinaric Alps.",
+      "Featured in animated Olympic promotional films.",
+      "Voiced by Yugoslav singer Zdravko Čolić.",
+      "His iconic orange scarf became a bestseller.",
+      "My favourite mascot of all time. Forever."
+    ]
+  },
+  "cameraRoll": {
+    "title": "Camera roll",
+    "albums": [
+      {
+        "title": "Textures",
+        "photos": [
+          {
+            "src": "assets/img/playground/textures-1.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/textures-2.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/textures-3.jpg",
+            "w": 908,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/textures-4.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/textures-5.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/textures-6.jpg",
+            "w": 908,
+            "h": 880
+          }
+        ]
+      },
+      {
+        "title": "Homes",
+        "photos": [
+          {
+            "src": "assets/img/playground/homes-1.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/homes-2.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/homes-3.jpg",
+            "w": 908,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/homes-4.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/homes-5.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/homes-6.jpg",
+            "w": 908,
+            "h": 880
+          }
+        ]
+      },
+      {
+        "title": "Out of Office",
+        "photos": [
+          {
+            "src": "assets/img/playground/out-of-office-1.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/out-of-office-2.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/out-of-office-3.jpg",
+            "w": 908,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/out-of-office-4.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/out-of-office-5.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/out-of-office-6.jpg",
+            "w": 908,
+            "h": 880
+          }
+        ]
+      },
+      {
+        "title": "Circles",
+        "photos": [
+          {
+            "src": "assets/img/playground/circles-1.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/circles-2.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/circles-3.jpg",
+            "w": 908,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/circles-4.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/circles-5.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/circles-6.jpg",
+            "w": 912,
+            "h": 880
+          }
+        ]
+      },
+      {
+        "title": "Paris",
+        "photos": [
+          {
+            "src": "assets/img/playground/paris-1.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/paris-2.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/paris-3.jpg",
+            "w": 908,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/paris-4.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/paris-5.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/paris-6.jpg",
+            "w": 908,
+            "h": 880
+          }
+        ]
+      },
+      {
+        "title": "Rajac",
+        "photos": [
+          {
+            "src": "assets/img/playground/rajac-1.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/rajac-2.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/rajac-3.jpg",
+            "w": 908,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/rajac-4.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/rajac-5.jpg",
+            "w": 912,
+            "h": 880
+          },
+          {
+            "src": "assets/img/playground/rajac-6.jpg",
+            "w": 908,
+            "h": 880
+          }
+        ]
+      }
+    ]
+  },
+  "motion": {
+    "title": "Motion experiments",
+    "clips": [
+      {
+        "title": "Spring",
+        "type": "video",
+        "w": 1440,
+        "h": 960,
+        "src": "assets/video/playground/spring.mp4",
+        "poster": "assets/video/playground/spring.jpg"
+      },
+      {
+        "title": "Summer",
+        "type": "video",
+        "w": 1440,
+        "h": 960,
+        "src": "assets/video/playground/summer.mp4",
+        "poster": "assets/video/playground/summer.jpg"
+      },
+      {
+        "title": "Autumn",
+        "type": "video",
+        "w": 1440,
+        "h": 960,
+        "src": "assets/video/playground/autumn.mp4",
+        "poster": "assets/video/playground/autumn.jpg"
+      },
+      {
+        "title": "Winter",
+        "type": "video",
+        "w": 1440,
+        "h": 960,
+        "src": "assets/video/playground/winter.mp4",
+        "poster": "assets/video/playground/winter.jpg"
+      }
+    ]
+  }
+}

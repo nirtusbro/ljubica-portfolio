@@ -16,6 +16,7 @@ const CFG = {
   branch: 'main',
   projectsPath: 'data/projects.json',
   sitePath: 'data/site.json',
+  playgroundPath: 'data/playground.json',
   cvPath: 'assets/Ljubica-Sijan-CV.pdf',
   portraitPath: 'assets/img/about-portrait.jpg',
   maxImageW: 2000,       // px; larger gallery / cover images are scaled down in the browser
@@ -26,6 +27,8 @@ const CFG = {
   bigVideoMB: 12,
   maxSvgMB: 3,
   maxPdfMB: 15,
+  maxAudioMB: 3,
+  albumSize: 6,          // photos the Playground page shows per camera-roll album (3 across, 2 down)
 };
 
 // On localhost, "?mock" points the page at a stand-in API (used for testing without GitHub).
@@ -40,9 +43,10 @@ const ROW_W = 1516, GAP = 10;     // gallery width and gap in the Figma layout; 
 // ---------- state ----------
 
 let token = null;            // the access key, in memory only while unlocked
-let base = null;             // what GitHub has: { head, treeSha, files: Map(path → sha), projectsRaw, siteRaw, projectsText, siteText }
+let base = null;             // what GitHub has: { head, treeSha, files: Map(path → sha), projectsRaw, siteRaw, playgroundRaw, projectsText, siteText, playgroundText }
 let projects = [];           // working copy of data/projects.json
 let site = {};               // working copy of data/site.json
+let playground = null;       // working copy of data/playground.json; null when the site has no Playground page
 const pending = new Map();   // repo path → { blob, url, kind, file }: files added here, not uploaded yet
 const recent = new Map();    // repo path → object URL of files published in this session (the live site lags a minute)
 const NEW = Symbol('new');   // marks a project that is not on GitHub yet
@@ -163,15 +167,18 @@ async function fetchRepo() {
   const commit = await gh(`${REPO}/git/commits/${head}`);
   const tree = await gh(`${REPO}/git/trees/${commit.tree.sha}?recursive=1`);
   const files = new Map(tree.tree.filter((t) => t.type === 'blob').map((t) => [t.path, t.sha]));
-  const [projectsRaw, siteRaw] = await Promise.all([
+  const [projectsRaw, siteRaw, playgroundRaw] = await Promise.all([
     gh(`${REPO}/contents/${CFG.projectsPath}?ref=${head}`, { raw: true }),
     gh(`${REPO}/contents/${CFG.sitePath}?ref=${head}`, { raw: true }),
+    files.has(CFG.playgroundPath) ? gh(`${REPO}/contents/${CFG.playgroundPath}?ref=${head}`, { raw: true }) : null,
   ]);
   const parsedProjects = JSON.parse(projectsRaw), parsedSite = JSON.parse(siteRaw);
   if (!Array.isArray(parsedProjects)) throw new Error('The project list on GitHub is not in the expected format.');
+  const parsedPlayground = parsePlayground(playgroundRaw);
   return {
-    head, treeSha: commit.tree.sha, files, projectsRaw, siteRaw,
+    head, treeSha: commit.tree.sha, files, projectsRaw, siteRaw, playgroundRaw,
     projectsText: projectsJson(parsedProjects), siteText: siteJson(parsedSite),
+    playgroundText: parsedPlayground ? playgroundJson(parsedPlayground) : null,
   };
 }
 function setBase(fresh) {
@@ -182,6 +189,7 @@ async function loadRepo() {
   setBase(await fetchRepo());
   projects = JSON.parse(base.projectsRaw);
   site = JSON.parse(base.siteRaw);
+  playground = parsePlayground(base.playgroundRaw);
 }
 
 // A key is only worth saving if it can write: creating a loose blob proves "Contents: write"
@@ -204,7 +212,8 @@ function allItems(p) {
   for (const row of p.gallery || []) out.push(...rowItems(row));
   return out;
 }
-function referenced(list) {
+// Every file the projects (and the Playground page, when given) point at.
+function referenced(list, pg) {
   const set = new Set();
   const add = (v) => { if (v) set.add(v); };
   for (const p of list) {
@@ -212,6 +221,12 @@ function referenced(list) {
     add(p.thumbComposed && p.thumbComposed.src); add(p.hoverComposed && p.hoverComposed.src);
     add(p.hero && p.hero.src); add(p.hero && p.hero.poster);
     for (const it of allItems(p)) { add(it.src); add(it.poster); }
+  }
+  if (pg) {
+    add(pg.name.audio);
+    if (pg.collection.media) { add(pg.collection.media.src); add(pg.collection.media.poster); }
+    for (const a of pg.cameraRoll.albums) for (const ph of a.photos) add(ph.src);
+    for (const c of pg.motion.clips) { add(c.src); add(c.poster); }
   }
   return set;
 }
@@ -221,6 +236,9 @@ function pathFor(kind, slug, file) {
   if (kind === 'video') return `assets/video/${s}/${file}`;
   if (kind === 'card') return `assets/img/card-${s}-${file}`;
   if (kind === 'hover') return `assets/img/hover/hover-${s}-${file}`;
+  if (kind === 'pg-image') return `assets/img/playground/${file}`;
+  if (kind === 'pg-video') return `assets/video/playground/${file}`;
+  if (kind === 'pg-audio') return `assets/audio/${file}`;
   return `assets/img/projects/${s}/${file}`;
 }
 const stem = (name) => slugify(name.replace(/\.[^.]+$/, '')).slice(0, 40) || 'file';
@@ -259,9 +277,26 @@ function clean(p) {
 }
 function projectsJson(list) { return JSON.stringify(list.map(clean), null, 1) + '\n'; }
 function siteJson(s) { return JSON.stringify(s, null, 2) + '\n'; }
+function playgroundJson(pg) { return JSON.stringify(pg, null, 2) + '\n'; }
+// The Playground file as the editor expects it: four cards, each with its lists in place.
+function parsePlayground(raw) {
+  if (!raw) return null;
+  const pg = JSON.parse(raw);
+  if (!pg || typeof pg !== 'object' || Array.isArray(pg)) throw new Error('The Playground page on GitHub is not in the expected format.');
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const list = (v) => (Array.isArray(v) ? v : []);
+  pg.name = obj(pg.name); pg.collection = obj(pg.collection); pg.cameraRoll = obj(pg.cameraRoll); pg.motion = obj(pg.motion);
+  pg.name.facts = list(pg.name.facts);
+  pg.collection.facts = list(pg.collection.facts);
+  pg.cameraRoll.albums = list(pg.cameraRoll.albums).filter((a) => a && typeof a === 'object');
+  for (const a of pg.cameraRoll.albums) a.photos = list(a.photos).filter((ph) => ph && typeof ph === 'object');
+  pg.motion.clips = list(pg.motion.clips).filter((c) => c && typeof c === 'object');
+  return pg;
+}
 const fixedPending = () => [...pending.entries()].filter(([, e]) => e.kind === 'fixed');
+const playgroundChanged = () => !!playground && playgroundJson(playground) !== base.playgroundText;
 function isDirty() {
-  return !!base && (projectsJson(projects) !== base.projectsText || siteJson(site) !== base.siteText || fixedPending().length > 0);
+  return !!base && (projectsJson(projects) !== base.projectsText || siteJson(site) !== base.siteText || playgroundChanged() || fixedPending().length > 0);
 }
 
 // ---------- data: gallery rows ----------
@@ -394,6 +429,44 @@ async function prepareVideo(file) {
 }
 
 const isVideo = (file) => file.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(file.name);
+const byName = (files) => files.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+const dragHasFiles = (e) => [...(e.dataTransfer.types || [])].includes('Files');
+
+// → { blob, ext }. A voice recording is uploaded as it is, once the browser has shown it can play it.
+async function prepareAudio(file) {
+  const ext = (/\.(m4a|mp3)$/i.exec(file.name) || [])[1];
+  if (!ext) throw new Error(`"${file.name}" is not an M4A or MP3 recording.`);
+  if (file.size > CFG.maxAudioMB * 1048576) throw new Error(`"${file.name}" is ${mb(file.size)}. Keep the recording under ${CFG.maxAudioMB} MB.`);
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('audio');
+  try {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(reject, 15000);
+      a.onloadedmetadata = () => { clearTimeout(timer); resolve(); };
+      a.onerror = () => { clearTimeout(timer); reject(); };
+      a.preload = 'metadata'; a.src = url;
+    });
+  } catch (e) {
+    throw new Error(`"${file.name}" cannot be played by the browser. Save it as M4A or MP3 and try again.`);
+  } finally {
+    a.removeAttribute('src'); a.load(); URL.revokeObjectURL(url);
+  }
+  return { blob: file, ext: ext.toLowerCase() };
+}
+
+// Files for the Playground page → what data/playground.json keeps for them.
+async function playgroundImage(file, maxW) {
+  const im = await prepareImage(file, { maxW });
+  return { src: addPending('pg-image', '', `${stem(file.name)}-${rand()}.${im.ext}`, im.blob), w: im.w, h: im.h };
+}
+async function playgroundVideo(file) {
+  const v = await prepareVideo(file);
+  const name = `${stem(file.name)}-${rand()}`;
+  const src = addPending('pg-video', '', name + '.mp4', v.blob);
+  const poster = addPending('pg-video', '', name + '.jpg', v.poster);
+  if (file.size > CFG.bigVideoMB * 1048576) toast(`"${file.name}" is ${mb(file.size)}. It will work, but a smaller file loads faster for visitors.`);
+  return { type: 'video', w: v.w, h: v.h, src, poster };
+}
 
 // A gallery item (or cover) for a file, sized as a full-width block; reflow() resizes it for its row.
 async function makeItem(file, p) {
@@ -512,7 +585,8 @@ function render() {
   if (!token || !base) { $app.replaceChildren(loginView()); return; }
   $pubbar = publishBar();
   const body = view.name === 'project' && projects[view.index] ? projectView(projects[view.index])
-    : view.name === 'site' ? siteView() : listView();
+    : view.name === 'site' ? siteView()
+      : view.name === 'playground' && playground ? playgroundView() : listView();
   $app.replaceChildren(topBar(), body, $pubbar);
   window.scrollTo(0, y);
 }
@@ -527,7 +601,7 @@ function topBar() {
   }, label);
   return h('header', { class: 'top' },
     h('div', { class: 'top__brand' }, h('span', null, 'Site admin')),
-    h('nav', { class: 'tabs', 'aria-label': 'Sections' }, tab('Projects', 'list'), tab('About & contact', 'site')),
+    h('nav', { class: 'tabs', 'aria-label': 'Sections' }, tab('Projects', 'list'), playground && tab('Playground', 'playground'), tab('About & contact', 'site')),
     h('div', { class: 'top__right' },
       h('span', { id: 'deploy-slot' }, deployChip()),
       h('a', { class: 'hide-s', href: '../', target: '_blank', rel: 'noopener' }, 'View site ↗'),
@@ -639,7 +713,7 @@ async function lock() {
     });
     if (!ok) return;
   }
-  token = null; base = null; projects = []; site = {}; deploy = null;
+  token = null; base = null; projects = []; site = {}; playground = null; deploy = null;
   clearPending();
   render();
 }
@@ -1082,6 +1156,191 @@ function siteView() {
         }))))));
 }
 
+// ---------- playground ----------
+// The four cards of the Playground page (data/playground.json): the name with its recording,
+// the collection, the camera-roll albums and the motion clips.
+
+const AUDIO_TYPES = 'audio/mp4,audio/x-m4a,audio/mpeg,.m4a,.mp3';
+
+// Move / remove buttons for entry i of a list; `done` runs after the list changed.
+function listTools(list, i, done, { across = false, what = '', confirmRemove } = {}) {
+  const earlier = across ? 'Move left' : 'Move up', later = across ? 'Move right' : 'Move down';
+  const label = (text) => (what ? `${text}: ${what}` : text);
+  const entry = list[i];
+  const swap = (to) => { list.splice(to, 0, list.splice(i, 1)[0]); done(); };
+  const remove = async () => {
+    if (confirmRemove && !(await confirmRemove())) return;
+    const at = list.indexOf(entry);
+    if (at >= 0) list.splice(at, 1);
+    done();
+  };
+  return [
+    h('button', { class: 'btn btn--icon', type: 'button', title: earlier, 'aria-label': label(earlier), disabled: i === 0, onclick: () => swap(i - 1) }, across ? '←' : '↑'),
+    h('button', { class: 'btn btn--icon', type: 'button', title: later, 'aria-label': label(later), disabled: i === list.length - 1, onclick: () => swap(i + 1) }, across ? '→' : '↓'),
+    h('button', { class: 'btn btn--icon', type: 'button', title: 'Remove', 'aria-label': label('Remove'), onclick: remove }, '✕'),
+  ];
+}
+// "IMG_2041-final.mp4" → "IMG 2041 final"
+const titleFrom = (fileName) => { const t = fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+function playgroundView() {
+  const { name, collection, cameraRoll, motion } = playground;
+  const redraw = () => { touch(); render(); };
+
+  // --- say my name ---
+  const voice = h('div', { class: 'field' },
+    h('span', { class: 'field__label' }, 'Voice recording'),
+    h('div', { class: 'field__row' },
+      name.audio ? h('audio', { class: 'voice', controls: true, preload: 'none', src: mediaUrl(name.audio) || '../' + name.audio })
+        : h('span', { class: 'field__hint' }, 'No recording yet: the speaker button is not shown.'),
+      fileButton(name.audio ? 'Replace' : 'Choose a recording', { accept: AUDIO_TYPES }, (files) => work('Preparing the recording…', async () => {
+        const a = await prepareAudio(files[0]);
+        name.audio = addPending('pg-audio', '', `${stem(files[0].name)}-${rand()}.${a.ext}`, a.blob);
+      })),
+      name.audio && h('button', { class: 'btn btn--small', type: 'button', onclick: () => { name.audio = undefined; redraw(); } }, 'Remove')),
+    h('span', { class: 'field__hint' }, 'Played by the speaker button next to the pronunciation. M4A or MP3, a few seconds long.'));
+  const nameFields = [
+    textField('Heading', name.title, (v) => { name.title = v; }),
+    textField('Name', name.word, (v) => { name.word = v; }, { hint: 'The word in large letters.' }),
+    textField('Pronunciation', name.phonetic, (v) => { name.phonetic = v; }, { hint: 'The site puts it between slashes: / LYOO-bee-tsa /' }),
+    voice,
+    areaField('Facts', name.facts.join('\n'), (v) => { name.facts = lines(v); }, { hint: 'One per line.' }),
+  ];
+
+  // --- collection ---
+  const media = collection.media && collection.media.src ? collection.media : null;
+  const mediaPic = media && (media.type === 'video' ? media.poster : media.src);
+  const collectionFields = [
+    textField('Heading', collection.title, (v) => { collection.title = v; }),
+    h('div', { class: 'field' }, slot({
+      label: media && media.type === 'video' ? 'Video' : 'Picture', ratio: '1 / 1', accept: IMAGE_TYPES + ',video/mp4',
+      content: media ? (mediaPic ? [mediaImg(mediaPic), media.type === 'video' && h('span', { class: 'tag' }, 'Video')] : h('span', { class: 'slot__empty' }, 'Video (no preview picture)')) : null,
+      emptyText: 'Drop a square picture or video here, or click to choose',
+      onFile: (file) => work('Preparing the file…', async () => {
+        if (isVideo(file)) { collection.media = await playgroundVideo(file); return; }
+        const im = await playgroundImage(file, 1200);
+        collection.media = { type: 'image', w: im.w, h: im.h, src: im.src };
+      }),
+      onRemove: () => { collection.media = undefined; redraw(); },
+      note: 'Shown as a square. A video plays in a loop without sound.',
+    })),
+    areaField('Lines next to it', collection.facts.join('\n'), (v) => { collection.facts = lines(v); }, { hint: 'One per line; each becomes a row of the list.' }),
+  ];
+
+  // --- camera roll ---
+  const albums = cameraRoll.albums;
+  const addPhotos = (album, files, at) => work(`Preparing ${plural(files.length, 'photo')}…`, async () => {
+    const photos = [], errors = [];
+    for (const f of byName(files)) {
+      try { photos.push(await playgroundImage(f, CFG.maxCardW)); } catch (e) { errors.push(e.message); }
+    }
+    if (!albums.includes(album)) return;                 // the album was removed while the files were prepared
+    album.photos.splice(at != null ? Math.min(at, album.photos.length) : album.photos.length, 0, ...photos);
+    if (errors.length) toast(errors.join('\n'), 'error');
+  });
+  // from: { ai, ii } · to: { ai, at }
+  const movePhoto = (from, to) => {
+    const src = albums[from.ai].photos, dst = albums[to.ai].photos;
+    let at = to.at;
+    if (src === dst) {
+      if (from.ii === at || from.ii + 1 === at) return;
+      if (from.ii < at) at--;
+    }
+    dst.splice(at, 0, src.splice(from.ii, 1)[0]);
+    redraw();
+  };
+  const photoEl = (album, ai, ph, ii) => {
+    const side = (e, el) => { const r = el.getBoundingClientRect(); return e.clientX > r.left + r.width / 2; };
+    const el = h('figure', {
+      class: 'gitem' + (ii >= CFG.albumSize ? ' is-extra' : ''), draggable: true, style: { aspectRatio: '228 / 220' },
+      ondragstart: (e) => { drag = { kind: 'photo', ai, ii }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'photo'); el.classList.add('is-dragging'); },
+      ondragend: () => { drag = null; el.classList.remove('is-dragging'); },
+      ondragover: (e) => {
+        if (!(drag && drag.kind === 'photo') && !dragHasFiles(e)) return;
+        e.preventDefault(); e.stopPropagation();
+        const after = side(e, el);
+        el.classList.toggle('drop-before', !after); el.classList.toggle('drop-after', after);
+      },
+      ondragleave: () => el.classList.remove('drop-before', 'drop-after'),
+      ondrop: (e) => {
+        e.preventDefault(); e.stopPropagation();
+        el.classList.remove('drop-before', 'drop-after');
+        const at = ii + (side(e, el) ? 1 : 0);
+        if (e.dataTransfer.files.length) return addPhotos(album, [...e.dataTransfer.files], at);
+        if (drag && drag.kind === 'photo') { const from = drag; drag = null; movePhoto(from, { ai, at }); }
+      },
+    },
+      ph.src ? mediaImg(ph.src, ph.alt || '') : h('span', { class: 'slot__empty' }, 'Photo missing'),
+      h('div', { class: 'gitem__tools' }, listTools(album.photos, ii, redraw, { across: true })));
+    return el;
+  };
+  const albumEl = (album, ai) => {
+    const n = album.photos.length, label = album.title && album.title.trim() ? `"${album.title.trim()}"` : `album ${ai + 1}`;
+    const el = h('div', {
+      class: 'grow',
+      ondragover: (e) => { if (!(drag && drag.kind === 'photo') && !dragHasFiles(e)) return; e.preventDefault(); el.classList.add('is-over'); },
+      ondragleave: () => el.classList.remove('is-over'),
+      ondrop: (e) => {
+        e.preventDefault(); el.classList.remove('is-over');
+        if (e.dataTransfer.files.length) return addPhotos(album, [...e.dataTransfer.files]);
+        if (drag && drag.kind === 'photo') { const from = drag; drag = null; if (from.ai !== ai) movePhoto(from, { ai, at: n }); }
+      },
+    },
+      h('div', { class: 'grow__bar' },
+        h('input', { class: 'input input--name', value: album.title || '', placeholder: 'Album name', 'aria-label': `Name of album ${ai + 1}`, oninput: (e) => { album.title = e.target.value; touch(); } }),
+        h('span', { class: 'grow__spacer' }),
+        fileButton('+ Add photos', { accept: IMAGE_TYPES, multiple: true }, (files) => addPhotos(album, files)),
+        listTools(albums, ai, redraw, {
+          what: label,
+          confirmRemove: () => !n || modal({
+            title: `Remove ${label}?`,
+            body: h('p', null, `The album and its ${plural(n, 'photo')} disappear from the page when you publish. Until you publish, "Discard" brings them back.`),
+            actions: [{ label: 'Cancel', value: false }, { label: 'Remove', value: true, kind: 'danger' }],
+          }),
+        })),
+      n ? h('div', { class: 'grow__items', style: { '--cols': 3 } }, album.photos.map((ph, ii) => photoEl(album, ai, ph, ii)))
+        : h('p', { class: 'slot__note' }, 'No photos yet. Drop them here or use "+ Add photos". An album without photos is not shown on the page.'),
+      n > 0 && n < CFG.albumSize && h('p', { class: 'slot__note' }, `The page has room for ${CFG.albumSize} photos per album (3 across, 2 down). This one has ${n}.`),
+      n > CFG.albumSize && h('p', { class: 'slot__note' }, `The page shows the first ${CFG.albumSize} photos of an album. The ${n - CFG.albumSize === 1 ? 'last one is' : 'last ' + (n - CFG.albumSize) + ' are'} kept here but not shown.`));
+    return el;
+  };
+
+  // --- motion ---
+  const clips = motion.clips;
+  const addClips = (files) => work(`Preparing ${plural(files.length, 'video')}…`, async () => {
+    const errors = [];
+    for (const f of byName(files)) {
+      try { const v = await playgroundVideo(f); clips.push({ title: titleFrom(f.name), ...v }); } catch (e) { errors.push(e.message); }
+    }
+    if (errors.length) toast(errors.join('\n'), 'error');
+  });
+  const clipEl = (c, i) => h('div', { class: 'clip' },
+    h('div', { class: 'clip__pic' }, c.poster ? mediaImg(c.poster) : h('span', { class: 'slot__empty' }, 'Video')),
+    h('input', { class: 'input', value: c.title || '', placeholder: 'Name', 'aria-label': `Name of video ${i + 1}`, oninput: (e) => { c.title = e.target.value; touch(); } }),
+    h('div', { class: 'clip__tools' },
+      fileButton('Replace video', { accept: 'video/mp4' }, (files) => work('Preparing the video…', async () => { Object.assign(c, await playgroundVideo(files[0])); })),
+      listTools(clips, i, redraw, { what: c.title && c.title.trim() ? `"${c.title.trim()}"` : `video ${i + 1}` })));
+
+  return h('main', { class: 'page' },
+    h('div', { class: 'page__head' },
+      h('h1', null, 'Playground'),
+      h('a', { class: 'hint', href: '../playground/', target: '_blank', rel: 'noopener' }, 'Open the live page ↗')),
+    panel('Say my name', 'The card with the name, how to say it and the recording.', nameFields, 'panel__body--text'),
+    panel('Collection', 'A square picture or video with a short list next to it.', collectionFields, 'panel__body--text'),
+    panel('Camera roll', `Albums of ${CFG.albumSize} photos. The page shows one album at a time; its name is the link under the photos. Drag photos to reorder them or to move them to another album.`, h('div', { class: 'panel__body--text' },
+      textField('Heading', cameraRoll.title, (v) => { cameraRoll.title = v; }),
+      h('div', { class: 'albums' }, albums.map(albumEl)),
+      h('div', { class: 'field' }, h('div', null, h('button', {
+        class: 'btn btn--small', type: 'button', onclick: () => { albums.push({ title: '', photos: [] }); redraw(); },
+      }, '+ Add an album'))))),
+    panel('Motion experiments', 'Short looping videos (MP4, played without sound); the page shows one at a time. One named Spring, Summer, Autumn or Winter opens first during that season.', h('div', { class: 'panel__body--text' },
+      textField('Heading', motion.title, (v) => { motion.title = v; }),
+      h('div', { class: 'clips' }, clips.map(clipEl)),
+      h('div', { class: 'field' }, h('div', null,
+        fileButton('+ Add videos', { accept: 'video/mp4', multiple: true }, addClips),
+        h('span', { class: 'field__hint field__hint--beside' }, `MP4 up to ${CFG.maxVideoMB} MB each.`))))));
+}
+
 // ---------- publish ----------
 
 function problems() {
@@ -1105,6 +1364,25 @@ function problems() {
     if (j.url && !/^https?:\/\/\S+$/.test(j.url)) errors.push(`The website of "${j.company || 'experience entry ' + (i + 1)}" must start with https://`);
   });
   if (!(site.intro || []).length) errors.push('The introduction text is empty.');
+  if (playground) {
+    const pg = playground, changed = playgroundChanged();
+    const need = (v, what) => { if (typeof v !== 'string' || !v.trim()) errors.push(`Playground: ${what}`); };
+    need(pg.name.title, 'the name card needs a heading.');
+    need(pg.name.word, 'the name is empty.');
+    need(pg.name.phonetic, 'the pronunciation is empty.');
+    need(pg.collection.title, 'the collection needs a heading.');
+    need(pg.cameraRoll.title, 'the camera roll needs a heading.');
+    need(pg.motion.title, 'the motion card needs a heading.');
+    pg.cameraRoll.albums.forEach((a, i) => {
+      need(a.title, `album ${i + 1} needs a name.`);
+      if (!changed) return;
+      const n = a.photos.length, name = a.title && a.title.trim() ? `"${a.title.trim()}"` : `${i + 1}`;
+      if (!n) warnings.push(`Playground: album ${name} has no photos, so it will not be shown.`);
+      else if (n < CFG.albumSize) warnings.push(`Playground: album ${name} has ${plural(n, 'photo')}; the page has room for ${CFG.albumSize}.`);
+      else if (n > CFG.albumSize) warnings.push(`Playground: album ${name} has ${n} photos; only the first ${CFG.albumSize} are shown.`);
+    });
+    pg.motion.clips.forEach((c, i) => need(c.title, `video ${i + 1} needs a name.`));
+  }
   return { errors, warnings };
 }
 
@@ -1121,6 +1399,7 @@ function summarize() {
   const order = (l, other) => l.filter((p) => other.has(p.slug)).map((p) => p.slug).join('|');
   if (order(before, now) !== order(after, was)) { list.push('Changed the order of the projects'); short.push('reorder projects'); }
   if (siteJson(site) !== base.siteText) { list.push('Edited the About & contact details'); short.push('edit about & contact'); }
+  if (playgroundChanged()) { list.push('Edited the Playground page'); short.push('edit playground'); }
   if (pending.has(CFG.portraitPath)) { list.push('Replaced the portrait'); short.push('new portrait'); }
   if (pending.has(CFG.cvPath)) { list.push('Replaced the CV'); short.push('new CV'); }
   let subject = 'Admin: ' + short.join('; ');
@@ -1128,6 +1407,9 @@ function summarize() {
   if (subject.length > 72) { subject = `Admin: ${plural(short.length, 'change')}`; message = subject + '\n\n' + short.map((s) => '- ' + s).join('\n'); }
   return { list, message };
 }
+
+// The section to return to after the working copy was reloaded.
+const sectionView = () => (view.name === 'site' || (view.name === 'playground' && playground) ? view.name : 'list');
 
 async function discard() {
   const ok = await modal({
@@ -1137,9 +1419,9 @@ async function discard() {
   });
   if (!ok) return;
   try { await loadRepo(); }                // the latest from GitHub; if it cannot be reached, what was loaded before
-  catch (e) { projects = JSON.parse(base.projectsRaw); site = JSON.parse(base.siteRaw); }
+  catch (e) { projects = JSON.parse(base.projectsRaw); site = JSON.parse(base.siteRaw); playground = parsePlayground(base.playgroundRaw); }
   clearPending();
-  go({ name: view.name === 'site' ? 'site' : 'list' });
+  go({ name: sectionView() });
 }
 
 async function publish() {
@@ -1148,6 +1430,14 @@ async function publish() {
     if (typeof p.title === 'string') p.title = p.title.trim();
     if (typeof p.tags === 'string') p.tags = p.tags.trim();
     if (typeof p.year === 'string') p.year = p.year.trim();
+  }
+  if (playground) {
+    const pg = playground;
+    const trim = (o, k) => { if (typeof o[k] === 'string') o[k] = o[k].trim(); };
+    trim(pg.name, 'title'); trim(pg.name, 'word'); trim(pg.name, 'phonetic');
+    trim(pg.collection, 'title'); trim(pg.cameraRoll, 'title'); trim(pg.motion, 'title');
+    pg.cameraRoll.albums.forEach((a) => trim(a, 'title'));
+    pg.motion.clips.forEach((c) => trim(c, 'title'));
   }
   const { errors, warnings } = problems();
   if (errors.length) {
@@ -1182,18 +1472,22 @@ async function publish() {
     // the same file cannot be merged safely, so publishing stops rather than overwrite it.
     const fresh = await fetchRepo();
     if (fresh.head !== base.head) {
-      const theirs = { projects: fresh.projectsText !== base.projectsText, site: fresh.siteText !== base.siteText };
-      const mine = { projects: projectsJson(projects) !== base.projectsText, site: siteJson(site) !== base.siteText };
-      if ((theirs.projects && mine.projects) || (theirs.site && mine.site)) {
-        throw new Error(`${theirs.projects && mine.projects ? 'The projects were' : 'The About & contact details were'} also changed from somewhere else since you opened this page, so publishing now would undo that change. Reload the page to get the latest version, then make your changes again.`);
+      const theirs = { projects: fresh.projectsText !== base.projectsText, site: fresh.siteText !== base.siteText, playground: fresh.playgroundText !== base.playgroundText };
+      const mine = { projects: projectsJson(projects) !== base.projectsText, site: siteJson(site) !== base.siteText, playground: playgroundChanged() };
+      const clash = ['projects', 'site', 'playground'].find((k) => theirs[k] && mine[k]);
+      if (clash) {
+        const what = { projects: 'The projects were', site: 'The About & contact details were', playground: 'The Playground page was' }[clash];
+        throw new Error(`${what} also changed from somewhere else since you opened this page, so publishing now would undo that change. Reload the page to get the latest version, then make your changes again.`);
       }
       if (theirs.projects) projects = JSON.parse(fresh.projectsRaw);
       if (theirs.site) site = JSON.parse(fresh.siteRaw);
+      if (theirs.playground) playground = parsePlayground(fresh.playgroundRaw);
       setBase(fresh);
     }
 
     const text = projectsJson(projects), siteText = siteJson(site);
-    const refs = referenced(projects);
+    const playgroundText = playground ? playgroundJson(playground) : null;
+    const refs = referenced(projects, playground);
     const uploads = [...pending.entries()].filter(([path, e]) => e.kind === 'fixed' || refs.has(path));
     const entries = [];
 
@@ -1215,12 +1509,13 @@ async function publish() {
     // 2. the data files
     if (text !== base.projectsText) entries.push({ path: CFG.projectsPath, mode: '100644', type: 'blob', content: text });
     if (siteText !== base.siteText) entries.push({ path: CFG.sitePath, mode: '100644', type: 'blob', content: siteText });
+    if (playgroundText && playgroundText !== base.playgroundText) entries.push({ path: CFG.playgroundPath, mode: '100644', type: 'blob', content: playgroundText });
 
     // 3. remove files nothing refers to any more, and the generated pages of deleted projects
     const before = JSON.parse(base.projectsRaw);
     const uploaded = new Set(entries.map((e) => e.path));
-    for (const path of referenced(before)) {
-      if (!refs.has(path) && !uploaded.has(path) && base.files.has(path) && /^assets\/(img|video)\//.test(path)) {
+    for (const path of referenced(before, parsePlayground(base.playgroundRaw))) {
+      if (!refs.has(path) && !uploaded.has(path) && base.files.has(path) && /^assets\/(img|video|audio)\//.test(path)) {
         entries.push({ path, mode: '100644', type: 'blob', sha: null });
       }
     }
@@ -1249,7 +1544,7 @@ async function publish() {
     pending.clear();
     await loadRepo();
     const index = openSlug ? projects.findIndex((p) => p.slug === openSlug) : -1;
-    view = index >= 0 ? { name: 'project', index } : { name: view.name === 'site' ? 'site' : 'list' };
+    view = index >= 0 ? { name: 'project', index } : { name: sectionView() };
     progress.close();
     toast('Published. The live site updates in about a minute.');
     watchDeploy(commit.sha);

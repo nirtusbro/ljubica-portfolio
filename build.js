@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Generates index.html, about/index.html and work/<slug>/index.html from data/*.json.
-// Every page is a folder with an index.html so URLs never show ".html" (/about/, /work/<slug>/).
+// Generates index.html, about/index.html, playground/index.html and work/<slug>/index.html from data/*.json.
+// Every page is a folder with an index.html so URLs never show ".html" (/about/, /playground/, /work/<slug>/).
 // Run:  node build.js
 'use strict';
 
@@ -10,6 +10,9 @@ const path = require('path');
 const ROOT = __dirname;
 const site = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/site.json'), 'utf8'));
 const projects = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/projects.json'), 'utf8'));
+// The Playground page is optional: without data/playground.json it is simply not built.
+const playgroundFile = path.join(ROOT, 'data/playground.json');
+const playground = fs.existsSync(playgroundFile) ? JSON.parse(fs.readFileSync(playgroundFile, 'utf8')) : null;
 const logoSvg = fs.readFileSync(path.join(ROOT, 'assets/svg/logo.svg'), 'utf8').trim().replace('<svg ', '<svg class="logo logo--full" ');
 // "Ljubica" only, shown instead of the full logo on phones (CSS swaps them at 800px).
 const logoShortSvg = fs.readFileSync(path.join(ROOT, 'assets/svg/logo-short.svg'), 'utf8').trim().replace('<svg ', '<svg class="logo logo--short" ');
@@ -73,6 +76,46 @@ function validate() {
     });
   });
 
+  if (playground) {
+    const pg = playground, at = 'data/playground.json';
+    const texts = (where, list) => { if (!(Array.isArray(list) && list.every(isStr))) errors.push(`${where} must be a list of text lines`); };
+    if (!pg || typeof pg !== 'object' || Array.isArray(pg)) errors.push(`${at}: not an object`);
+    else {
+      for (const k of ['name', 'collection', 'cameraRoll', 'motion']) {
+        if (!pg[k] || typeof pg[k] !== 'object') { errors.push(`${at}: "${k}" is missing`); continue; }
+        if (!isStr(pg[k].title) || !pg[k].title.trim()) errors.push(`${at}: ${k}: title is missing`);
+      }
+      if (pg.name && typeof pg.name === 'object') {
+        for (const k of ['word', 'phonetic']) if (!isStr(pg.name[k])) errors.push(`${at}: name: ${k} must be text`);
+        file(`${at}: name audio`, pg.name.audio);
+        texts(`${at}: name facts`, pg.name.facts || []);
+      }
+      if (pg.collection && typeof pg.collection === 'object') {
+        if (pg.collection.media !== undefined) media(`${at}: collection media`, pg.collection.media);
+        texts(`${at}: collection facts`, pg.collection.facts || []);
+      }
+      if (pg.cameraRoll && typeof pg.cameraRoll === 'object') {
+        if (!Array.isArray(pg.cameraRoll.albums)) errors.push(`${at}: cameraRoll albums must be a list`);
+        (Array.isArray(pg.cameraRoll.albums) ? pg.cameraRoll.albums : []).forEach((a, i) => {
+          const where = `${at}: album ${i + 1}`;
+          if (!a || typeof a !== 'object') { errors.push(`${where}: not an object`); return; }
+          if (!isStr(a.title) || !a.title.trim()) errors.push(`${where}: title is missing`);
+          if (!Array.isArray(a.photos)) errors.push(`${where}: photos must be a list`);
+          (Array.isArray(a.photos) ? a.photos : []).forEach((it, k) => media(`${where} photo ${k + 1}`, it));
+        });
+      }
+      if (pg.motion && typeof pg.motion === 'object') {
+        if (!Array.isArray(pg.motion.clips)) errors.push(`${at}: motion clips must be a list`);
+        (Array.isArray(pg.motion.clips) ? pg.motion.clips : []).forEach((c, i) => {
+          const where = `${at}: clip ${i + 1}`;
+          if (!c || typeof c !== 'object') { errors.push(`${where}: not an object`); return; }
+          if (!isStr(c.title) || !c.title.trim()) errors.push(`${where}: title is missing`);
+          media(where, c);
+        });
+      }
+    }
+  }
+
   for (const k of ['name', 'title', 'description', 'email', 'linkedin']) if (!isStr(site[k])) errors.push(`data/site.json: ${k} must be text`);
   if (isStr(site.linkedin) && !/^https:\/\//.test(site.linkedin)) errors.push('data/site.json: linkedin must start with https://');
   if (!(Array.isArray(site.intro) && site.intro.every(isStr))) errors.push('data/site.json: intro must be a list of paragraphs');
@@ -95,8 +138,9 @@ function header(rel, current) {
   // The home page is linked as the folder ("./" or "../"), not "index.html", so the address bar
   // stays clean on GitHub Pages and any other host that serves index.html for a folder.
   const home = rel || './';
-  const links = site.nav.map((n) => {
-    const href = n.href.startsWith('#') ? (current === 'work' || current === 'about' ? n.href : home + n.href)
+  const links = site.nav.filter((n) => n.id !== 'playground' || playground).map((n) => {
+    // "#contact" is the footer, which every page has, so it never needs to go through the home page.
+    const href = n.href.startsWith('#') ? n.href
       : n.href === 'index.html' ? home : rel + n.href.replace(/\.html$/, '/');
     const cur = n.id === current ? ' aria-current="page"' : '';
     return `        <li><a href="${href}"${cur}>${esc(n.label)}</a></li>`;
@@ -129,7 +173,9 @@ function footer() {
   </footer>`;
 }
 
-function page({ rel, current, title, description, body, bodyClass = '', path = '' }) {
+// `fonts` adds families to the Google Fonts request and `scripts` loads extra files from assets/js
+// before main.js; both are used by pages that need more than the shared set (the Playground).
+function page({ rel, current, title, description, body, bodyClass = '', path = '', fonts = '', scripts = [] }) {
   // Open Graph / Twitter cards: what Telegram, Discord, X, LinkedIn etc. show when a link is shared.
   // They need absolute URLs, built from `url` in data/site.json (change it if the site moves).
   const base = (site.url || '').replace(/\/+$/, '');
@@ -163,7 +209,7 @@ function page({ rel, current, title, description, body, bodyClass = '', path = '
   <script>(function(){try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,300;100,400;100,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,300;100,400;100,500${fonts}&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${rel}assets/css/style.css">
 </head>
 <body class="${bodyClass}">
@@ -172,7 +218,7 @@ ${header(rel, current)}
 ${body}
   </main>
 ${footer()}
-  <script src="${rel}assets/js/main.js" defer></script>
+${scripts.map((f) => `  <script src="${rel}assets/js/${f}" defer></script>\n`).join('')}  <script src="${rel}assets/js/main.js" defer></script>
 </body>
 </html>
 `;
@@ -344,11 +390,128 @@ ${others.map((o) => card(o, rel)).join('\n')}
   });
 }
 
+// ---------- playground ----------
+// Four cards (data/playground.json): the name with its pronunciation, a small collection, the
+// camera roll (albums of photos) and the motion clips. The last two are carousels: one album or
+// clip shows at a time, picked with the names under it or the dots above it (assets/js/playground.js).
+// Without JavaScript every album and clip is simply listed.
+
+// The speaker icon exactly as drawn in the design (26.83 x 21.36).
+const speakerSvg = '<svg viewBox="0 0 26.83 21.36" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2.51091 15.6627C1.04058 15.6582 -0.00978127 14.4852 6.86979e-05 13.0596L0.0349913 7.85971C0.0430504 6.74129 1.09252 5.70167 2.21183 5.69182L6.86639 5.64974L12.9411 0.42657C13.3817 0.047794 13.859 -0.127714 14.4097 0.105998C14.8493 0.292252 15.2138 0.721173 15.2138 1.31217L15.2093 20.1498C15.2093 20.6539 14.8672 21.0497 14.5306 21.2172C14.0972 21.433 13.5384 21.4195 13.1551 21.0882L6.8834 15.6761L2.51091 15.6627Z"/><path fill="currentColor" d="M23.3585 20.086C22.9331 20.5525 22.2839 20.5453 21.8684 20.2149C21.4529 19.8845 21.3473 19.1565 21.7458 18.7016C23.277 16.951 24.2494 14.8583 24.5637 12.5293C24.9121 9.9441 24.5333 7.36162 23.2752 5.08807C22.8695 4.35559 22.4182 3.69296 21.8129 3.13061C21.3392 2.69095 21.2756 2.00414 21.7153 1.53223C22.1344 1.08361 22.8346 1.09078 23.3021 1.56089C26.1397 4.412 27.1534 8.45855 26.7388 12.4424C26.4397 15.3132 25.3168 17.9342 23.3585 20.086Z"/><path fill="currentColor" d="M19.5089 16.4272C19.1265 16.8865 18.4872 16.8525 18.0824 16.5722C17.6768 16.2911 17.461 15.6562 17.8004 15.2085C19.8707 12.4782 19.9611 9.08536 17.7968 6.44288C17.435 6.00142 17.6759 5.33252 18.0708 5.0603C18.4657 4.78809 19.1248 4.75496 19.4982 5.18477C22.2373 8.34034 22.2042 13.1838 19.5089 16.4272Z"/></svg>';
+
+function pgFacts(list, cls) {
+  if (!list || !list.length) return '';
+  return `<ul class="${cls}">\n${list.map((t) => `            <li>${esc(t)}</li>`).join('\n')}\n          </ul>`;
+}
+
+// The controls of a carousel: dots (mouse only, hidden from assistive tech) and the row of names (tabs).
+function pgDots(n) {
+  if (n < 2) return '';
+  return `<div class="pg-dots" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<button type="button" tabindex="-1"${i === 0 ? ' class="is-active"' : ''}></button>`).join('')}</div>`;
+}
+function pgTabs(id, label, titles) {
+  if (!titles.length) return '';
+  const tabs = titles.map((t, i) => `<button type="button" role="tab" id="${id}-tab-${i + 1}" aria-controls="${id}-${i + 1}" aria-selected="${i === 0}"${i === 0 ? '' : ' tabindex="-1"'}>${esc(t)}</button>`);
+  return `<div class="pg-tabs" role="tablist" aria-label="${esc(label)}">${tabs.join('<span aria-hidden="true">·</span>')}</div>`;
+}
+
+const ALBUM_SIZE = 6;   // photos an album shows: 3 across and 2 down (2 across, 3 down on phones)
+
+function playgroundPage() {
+  const rel = '../';
+  const { name, collection, cameraRoll, motion } = playground;
+  const albums = (cameraRoll.albums || []).filter((a) => (a.photos || []).some((p) => p.src));
+  const clips = (motion.clips || []).filter((c) => c.src);
+
+  const media = collection.media && collection.media.src ? collection.media : null;
+  const mediaHtml = !media ? ''
+    : media.type === 'video'
+      ? `<video src="${rel}${media.src}"${media.poster ? ` poster="${rel}${media.poster}"` : ''} autoplay muted loop playsinline preload="metadata" aria-label="${esc(collection.title)}"></video>`
+      : `<img src="${rel}${media.src}" alt="${esc(collection.title)}" loading="lazy"${media.w ? ` width="${media.w}" height="${media.h}"` : ''}>`;
+
+  const albumHtml = albums.map((a, i) => {
+    const photos = a.photos.filter((p) => p.src).slice(0, ALBUM_SIZE).map((p, k) =>
+      `              <li><img src="${rel}${p.src}" alt="${esc(p.alt || `${a.title}, photo ${k + 1}`)}" loading="lazy"${p.w ? ` width="${p.w}" height="${p.h}"` : ''}></li>`).join('\n');
+    return `          <div class="pg-slide${i === 0 ? ' is-active' : ''}" id="roll-${i + 1}" role="tabpanel" aria-labelledby="roll-tab-${i + 1}" data-title="${esc(a.title)}">
+            <ul class="pg-roll__grid">
+${photos}
+            </ul>
+          </div>`;
+  }).join('\n');
+
+  // Clips do not autoplay from the markup: the script starts the one that is showing (and only
+  // that one is downloaded). `controls` is the fallback without JavaScript; the script removes it.
+  const clipHtml = clips.map((c, i) => {
+    const inner = c.type === 'image'
+      ? `<img src="${rel}${c.src}" alt="${esc(c.title)}" loading="lazy">`
+      : `<video src="${rel}${c.src}"${c.poster ? ` poster="${rel}${c.poster}"` : ''} muted loop playsinline preload="none" controls aria-label="${esc(c.title)}"></video>`;
+    return `          <div class="pg-slide${i === 0 ? ' is-active' : ''}" id="motion-${i + 1}" role="tabpanel" aria-labelledby="motion-tab-${i + 1}" data-title="${esc(c.title)}">
+            ${inner}
+          </div>`;
+  }).join('\n');
+
+  const body = `    <h1 class="visually-hidden">Playground</h1>
+    <div class="pg">
+      <div class="pg__row pg__row--top">
+        <section class="pg-card pg-name" aria-labelledby="pg-name-title">
+          <h2 class="pg-card__title" id="pg-name-title">${esc(name.title)}</h2>
+          <div class="pg-name__panel">
+            <div class="pg-name__word">
+              <p class="pg-name__big">${esc(name.word)}</p>
+              <p class="pg-name__phon">
+                <span>/ ${esc(name.phonetic)} /</span>${name.audio ? `
+                <button class="pg-name__play" type="button" aria-label="Hear how ${esc(name.word)} is pronounced">${speakerSvg}</button>
+                <audio src="${rel}${name.audio}" preload="none"></audio>` : ''}
+              </p>
+            </div>
+          ${pgFacts(name.facts, 'pg-name__facts')}
+          </div>
+        </section>
+        <section class="pg-card pg-collection" aria-labelledby="pg-collection-title">
+          <h2 class="pg-card__title" id="pg-collection-title">${esc(collection.title)}</h2>
+          <div class="pg-collection__body">${mediaHtml ? `
+            <div class="pg-collection__media">${mediaHtml}</div>` : ''}
+          ${pgFacts(collection.facts, 'pg-collection__facts')}
+          </div>
+        </section>
+      </div>
+      <div class="pg__row pg__row--bottom">
+        <section class="pg-card pg-carousel pg-roll" aria-labelledby="pg-roll-title" data-carousel>
+          <div class="pg-card__head">
+            <h2 class="pg-card__title" id="pg-roll-title">${esc(cameraRoll.title)}</h2>
+            ${pgDots(albums.length)}
+          </div>
+          <div class="pg-stage">
+${albumHtml}
+          </div>
+          ${pgTabs('roll', cameraRoll.title, albums.map((a) => a.title))}
+        </section>
+        <section class="pg-card pg-carousel pg-motion" aria-labelledby="pg-motion-title" data-carousel data-start="season">
+          <div class="pg-card__head">
+            <h2 class="pg-card__title" id="pg-motion-title">${esc(motion.title)}</h2>
+            ${pgDots(clips.length)}
+          </div>
+          <div class="pg-stage">
+${clipHtml}
+          </div>
+          ${pgTabs('motion', motion.title, clips.map((c) => c.title))}
+        </section>
+      </div>
+    </div>`;
+  return page({
+    rel, current: 'playground', title: `Playground — ${site.name}`,
+    description: `Playground: personal experiments, photos and motion by ${site.name}.`, body, bodyClass: 'page-playground',
+    path: 'playground/', fonts: '&family=Albert+Sans', scripts: ['playground.js'],
+  });
+}
+
 // ---------- write ----------
 
 const writePage = (dir, html) => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), html); };
 writePage(ROOT, homePage());
 writePage(path.join(ROOT, 'about'), aboutPage());
+if (playground) writePage(path.join(ROOT, 'playground'), playgroundPage());
+else fs.rmSync(path.join(ROOT, 'playground'), { recursive: true, force: true });
 fs.mkdirSync(path.join(ROOT, 'work'), { recursive: true });
 projects.forEach((p, i) => writePage(path.join(ROOT, 'work', p.slug), projectPage(p, i)));
 // Remove the pages of projects that are no longer in data/projects.json (work/ is fully generated).
@@ -360,4 +523,4 @@ for (const d of fs.readdirSync(path.join(ROOT, 'work'), { withFileTypes: true })
 for (const f of ['about.html', ...fs.readdirSync(path.join(ROOT, 'work')).filter((f) => f.endsWith('.html')).map((f) => path.join('work', f))]) {
   if (fs.existsSync(path.join(ROOT, f))) fs.unlinkSync(path.join(ROOT, f));
 }
-console.log(`Built index.html, about/ and ${projects.length} project pages under work/.`);
+console.log(`Built index.html, about/${playground ? ', playground/' : ''} and ${projects.length} project pages under work/.`);
