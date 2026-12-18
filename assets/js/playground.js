@@ -7,13 +7,20 @@
     return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
   }
 
+  // One clock for both cards: every PACE ms each of them moves on to its next album / clip.
+  var PACE = 6000;
+  // After a visitor picks an album / clip themselves, that card stays on it this long before it
+  // starts turning by itself again.
+  var REST = 20000;
+  var turners = [];
+
   document.querySelectorAll('[data-carousel]').forEach(function (root) {
     var stage = root.querySelector('.pg-stage');
     var slides = [].slice.call(root.querySelectorAll('.pg-slide'));
     var tabs = [].slice.call(root.querySelectorAll('.pg-tabs [role="tab"]'));
     var dots = [].slice.call(root.querySelectorAll('.pg-dots button'));
     if (!stage || !slides.length) return;
-    var current = -1, onScreen = true, leaveTimer = null;
+    var current = -1, onScreen = true, seen = true, leaveTimer = null;
 
     // which one shows first
     var start = 0;
@@ -31,8 +38,9 @@
       if (p && p.catch) p.catch(function () {});
     }
 
-    function show(i, focus) {
+    function show(i, focus, auto) {
       i = (i + slides.length) % slides.length;
+      if (!auto) byHand = Date.now();                    // also when they pick the one that is showing
       if (i === current) return;
       var prev = current;
       current = i;
@@ -57,6 +65,25 @@
       play(i);
       if (focus && tabs[i]) tabs[i].focus();
     }
+
+    // Turning by itself: called by the page's one clock (below), so both cards change at the same
+    // moment. A card sits a beat out while the mouse is over it or the keyboard is in it, while it
+    // or the tab is out of sight, for a while after the visitor changed it by hand, and for visitors who
+    // asked their device for less motion or less data (each new clip is a download of several MB).
+    var calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var saving = !!(root.querySelector('video') && navigator.connection && navigator.connection.saveData);
+    var hovering = false, byHand = 0;
+    function keyboardInside() {
+      var a = document.activeElement;
+      try { return !!a && root.contains(a) && a.matches(':focus-visible'); } catch (err) { return false; }
+    }
+    root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hovering = true; });
+    root.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hovering = false; });
+    turners.push(function () {
+      if (slides.length < 2 || hovering || !seen || document.hidden || saving || (calm && calm.matches) || keyboardInside()) return;
+      if (Date.now() - byHand < REST) return;
+      show(current + 1, false, true);
+    });
 
     // clips: no player bar, and only the one that is showing plays
     slides.forEach(function (s) { var v = s.querySelector('video'); if (v) v.removeAttribute('controls'); });
@@ -120,12 +147,18 @@
         if (!v) return;
         if (onScreen) play(current); else if (!v.paused) v.pause();
       }, { rootMargin: '200px 0px' }).observe(stage);
+      // a second, exact watch: the card turns by itself only while it can really be seen
+      new IntersectionObserver(function (entries) {
+        seen = entries[entries.length - 1].isIntersecting;
+      }, { threshold: 0.25 }).observe(stage);
     }
 
     root.classList.add('is-ready', 'is-still');        // is-still: no fade for the first one
-    show(start);
+    show(start, false, true);                          // not a choice the visitor made
     requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('is-still'); }); });
   });
+
+  if (turners.length) setInterval(function () { turners.forEach(function (turn) { turn(); }); }, PACE);
 
   // "Say my name": the speaker button plays the recording.
   var button = document.querySelector('.pg-name__play');

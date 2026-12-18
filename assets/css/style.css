@@ -576,6 +576,13 @@ html[data-theme="dark"] .pg { --pg-panel: #191919; --pg-sep: #363636; --pg-ink: 
 }
 
 @media (max-width: 600px) {
+  /* phones: the name card is kept compact, so it is not the whole first screen */
+  .pg { --pg-text: 14px; }
+  .pg-name__panel { gap: 14px; padding: 20px 18px 18px; }
+  .pg-name__big { font-size: clamp(40px, 13vw, 52px); margin-left: -2px; }
+  .pg-name__phon { font-size: 17px; gap: 10px; margin-top: 11px; }
+  .pg-name__play { width: 20px; }
+  .pg-name__facts { line-height: 1.45; }
   .pg-collection__body { flex-direction: column; }
   .pg-collection__media { flex: none; width: 100%; }
   .pg-collection__facts { flex: none; width: 100%; }
